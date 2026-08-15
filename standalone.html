@@ -1,0 +1,3300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>光遇身高测量</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📏</text></svg>" />
+  <!-- Quasar UMD CSS -->
+  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900|Material+Icons" rel="stylesheet" type="text/css">
+  <link href="https://cdn.jsdelivr.net/npm/quasar@2.17.7/dist/quasar.prod.css" rel="stylesheet" type="text/css">
+  <style>
+/**
+ * 用户端样式 - Quasar UI 适配
+ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #f0f2f5;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* ============ 页面布局 ============ */
+
+.tools-page { min-height: 100vh; padding: 0; }
+.tools-card { background: #fff; border-radius: 12px; padding: 4px; margin: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.tools-tip { font-size: 16px; font-weight: 600; color: #333; text-align: center; margin-bottom: 12px; }
+
+/* ============ 扫码区域 ============ */
+
+.reader-wrap { position: relative; }
+.reader {
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f0f2f5;
+  aspect-ratio: 1 / 1;
+}
+.reader video { border-radius: 8px; }
+.reader-placeholder {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn-row .q-btn { flex: 1; min-width: 80px; }
+
+.status { font-size: 13px; color: #757575; margin-top: 10px; text-align: center; }
+.status.error { color: #e53935; }
+
+/* ============ 测量结果 ============ */
+
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.result-span2 { grid-column: 1 / -1; text-align: center; }
+.result-item { background: #f7f8fa; border-radius: 8px; padding: 10px 12px; }
+.result-label { font-size: 12px; color: #9e9e9e; margin-bottom: 4px; }
+.result-value { font-size: 14px; color: #424242; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ============ 穿搭展示 ============ */
+
+.outfit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.outfit-slot {
+  background: #f7f8fa;
+  border-radius: 8px;
+  padding: 8px 4px;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+.outfit-slot:hover { transform: translateY(-2px); }
+.outfit-slotname { font-size: 11px; color: #9e9e9e; margin-bottom: 6px; }
+.outfit-icon {
+  position: relative;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2d2d2d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.outfit-icon img { max-width: 100%; max-height: 56px; border-radius: 8px; filter: brightness(1.2); }
+.outfit-name {
+  font-size: 10px;
+  color: #616161;
+  margin-top: 4px;
+  word-break: break-all;
+  line-height: 1.4;
+  max-height: 28px;
+  overflow: hidden;
+}
+.outfit-name-en {
+  font-size: 9px;
+  color: #bdbdbd;
+  word-break: break-all;
+  line-height: 1.3;
+  max-height: 24px;
+  overflow: hidden;
+}
+.outfit-dye {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+
+/* ============ 历史记录 ============ */
+
+.rec-detail { padding: 0 4px; }
+.rec-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 4px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.rec-time { flex: 1; font-size: 12px; color: #9e9e9e; }
+.rec-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: 12px;
+  min-width: 52px;
+}
+.rec-pair i { font-style: normal; font-size: 10px; color: #bdbdbd; line-height: 1; }
+.rec-pair span { font-size: 15px; font-weight: 600; color: #424242; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.rec-diff { font-size: 12px; font-weight: 600; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.diff-plus { color: #4caf50; }
+.diff-minus { color: #2196f3; }
+
+/* ============ 响应式 ============ */
+
+@media (max-width: 600px) {
+  .tools-card { margin: 8px; padding: 2px; }
+  .result-grid { gap: 6px; }
+  .outfit-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+}
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <q-layout view="hHh lpR fFf">
+      <!-- 顶部导航 -->
+      <q-header elevated class="bg-primary text-white">
+        <q-toolbar>
+          <q-toolbar-title class="text-center">
+            <q-icon name="straighten" class="q-mr-xs" />
+            光遇身高测量
+          </q-toolbar-title>
+          <q-btn flat round dense icon="history" @click="showHistory = true">
+            <q-badge v-if="history.length" color="red" floating>{{ history.length }}</q-badge>
+          </q-btn>
+        </q-toolbar>
+      </q-header>
+
+      <q-page-container>
+        <q-page class="tools-page">
+          <!-- 扫码区域 -->
+          <q-card flat bordered class="tools-card">
+            <q-card-section>
+              <div class="text-caption text-grey-7 text-center q-mb-sm">
+                打开游戏设置 → 更多 → 线下活动外观二维码并截屏即可测量
+              </div>
+              <div class="reader-wrap">
+                <div class="reader" id="tools-reader"></div>
+                <div class="reader-placeholder" v-if="!cameraActive">
+                  <q-icon name="qr_code_scanner" size="64px" color="grey-5" />
+                  <div class="text-caption text-grey-6 q-mt-sm">点击下方按钮开始扫码</div>
+                </div>
+              </div>
+              <div class="btn-row">
+                <q-btn color="primary" size="sm" :loading="cameraLoading" @click="toggleCamera"
+                       :icon="cameraActive ? 'stop' : 'camera'">
+                  {{ cameraActive ? '停止扫码' : '摄像头扫码' }}
+                </q-btn>
+                <q-btn color="secondary" size="sm" icon="upload_file" @click="$refs.fileInput.click()">
+                  上传图片扫码
+                </q-btn>
+                <q-btn outline color="deep-orange" size="sm" icon="link" @click="showManualInput = true">
+                  手动输入
+                </q-btn>
+                <q-btn outline color="primary" size="sm" @click="switchCamera" v-if="cameraActive"
+                       :icon="facingMode === 'environment' ? 'camera_front' : 'camera_rear'">
+                  {{ facingMode === 'environment' ? '前置' : '后置' }}
+                </q-btn>
+              </div>
+              <input type="file" ref="fileInput" accept="image/*" style="display:none" @change="onFileSelected" />
+              <div class="status" :class="{error: statusError}" v-if="statusText">{{ statusText }}</div>
+            </q-card-section>
+          </q-card>
+
+          <!-- 测量结果 -->
+          <q-card flat bordered class="tools-card" v-if="result">
+            <q-card-section>
+              <div class="text-h6 text-primary text-center q-mb-md">测量结果</div>
+              <div class="result-grid">
+                <div class="result-item result-span2 bg-blue-1">
+                  <div class="result-label">当前身高</div>
+                  <div class="result-value text-primary" style="font-size:28px;font-weight:700">{{ formatNum(result.cur) }}</div>
+                </div>
+                <div class="result-item">
+                  <div class="result-label">最高身高</div>
+                  <div class="result-value text-positive">{{ formatNum(result.hi) }}</div>
+                </div>
+                <div class="result-item">
+                  <div class="result-label">最矮身高</div>
+                  <div class="result-value text-negative">{{ formatNum(result.lo) }}</div>
+                </div>
+                <div class="result-item">
+                  <div class="result-label">体型比例</div>
+                  <div class="result-value text-caption">{{ result.scale }}</div>
+                </div>
+                <div class="result-item">
+                  <div class="result-label">身高参数</div>
+                  <div class="result-value text-caption">{{ result.height }}</div>
+                </div>
+              </div>
+            </q-card-section>
+
+            <!-- 穿搭展示 -->
+            <q-separator />
+            <q-card-section v-if="result.outfit && result.outfit.length">
+              <div class="text-subtitle1 text-weight-bold q-mb-md">穿搭外观</div>
+              <div class="outfit-grid">
+                <div class="outfit-slot" v-for="item in result.outfit" :key="item.slot">
+                  <div class="outfit-slotname text-caption text-grey-7">{{ item.cn }}</div>
+                  <div class="outfit-icon">
+                    <img v-if="item.icon && !item.iconFail" :src="item.icon" @error="item.iconFail = true" />
+                    <q-icon v-else name="image" size="32px" color="grey-4" />
+                    <div class="outfit-dye" v-if="item.dyes && item.dyes.length"
+                         :style="{background: dye.bg, boxShadow: '0 0 4px ' + dye.rgb}"
+                         v-for="dye in item.dyes" :key="dye.rgb"></div>
+                  </div>
+                  <div class="outfit-name text-caption">{{ item.name }}</div>
+                  <div class="outfit-name-en text-caption text-grey-5" v-if="item.nameCn">{{ item.nameEn }}</div>
+                </div>
+              </div>
+            </q-card-section>
+          </q-card>
+
+          <!-- 空状态提示 -->
+          <q-card flat bordered class="tools-card" v-if="!result">
+            <q-card-section class="text-center q-pa-xl">
+              <q-icon name="qr_code_2" size="72px" color="grey-4" />
+              <div class="text-h6 text-grey-6 q-mt-md">扫描二维码后显示测量结果</div>
+              <div class="text-caption text-grey-5 q-mt-sm">支持摄像头扫码和图片上传两种方式</div>
+            </q-card-section>
+          </q-card>
+
+          <!-- 底部链接 -->
+          <div class="text-center q-mt-md q-mb-lg">
+            <q-btn flat dense color="primary" icon="admin_panel_settings" label="管理后台" size="sm" type="a" href="/admin" />
+            <q-btn flat dense color="grey-6" icon="storage" label="LocalStorage" size="sm" type="a" href="/ls.html" class="q-ml-sm" />
+          </div>
+        </q-page>
+      </q-page-container>
+    </q-layout>
+
+    <!-- 历史记录弹窗 -->
+    <q-dialog v-model="showHistory" position="bottom" full-height>
+      <q-card style="width:100%;max-width:600px">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">历史记录</div>
+          <q-space />
+          <q-btn icon="close" flat round dense @click="showHistory = false" />
+        </q-card-section>
+        <q-card-section style="max-height:70vh;overflow-y:auto">
+          <div v-if="history.length">
+            <q-expansion-item v-for="entry in history" :key="entry.id"
+              group="history" :label="entry.name || ('体型 ' + entry.scale)"
+              :caption="'最高 ' + formatNum(entry.hi) + ' / 最矮 ' + formatNum(entry.lo) + ' · ' + entry.records.length + '条'">
+              <div class="rec-detail">
+                <div class="rec-row" v-for="(rec, idx) in entry.records" :key="idx">
+                  <span class="rec-time">{{ formatTime(rec.t) }}</span>
+                  <span class="rec-pair"><i>height</i> {{ rec.height }}</span>
+                  <span class="rec-pair"><i>身高</i> {{ formatNum(rec.cur) }}</span>
+                  <span class="rec-diff" v-if="idx > 0"
+                        :class="rec.cur >= entry.records[idx-1].cur ? 'diff-plus' : 'diff-minus'">
+                    {{ rec.cur >= entry.records[idx-1].cur ? '+' : '' }}{{ formatNum(rec.cur - entry.records[idx-1].cur) }}
+                  </span>
+                </div>
+                <q-input dense outlined v-model="entry.name" placeholder="给这个体型起个名字"
+                         @blur="saveHistory" class="q-mt-sm" />
+              </div>
+            </q-expansion-item>
+          </div>
+          <div v-else class="text-center q-pa-lg text-grey-6">
+            <q-icon name="inbox" size="48px" class="q-mb-sm" />
+            <div>暂无历史记录</div>
+          </div>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <!-- 手动输入弹窗 -->
+    <q-dialog v-model="showManualInput">
+      <q-card style="width:90%;max-width:500px">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">手动输入二维码内容</div>
+          <q-space />
+          <q-btn icon="close" flat round dense @click="showManualInput = false" />
+        </q-card-section>
+        <q-card-section>
+          <div class="text-caption text-grey-7 q-mb-sm">
+            如果扫码失败，可使用其他扫码工具扫描后，将网址粘贴到下方输入框中。支持 sky.thatg.co 或 majiangla.space 格式的链接。
+          </div>
+          <q-input outlined type="textarea" v-model="manualInputText" rows="3"
+                   placeholder="粘贴二维码内容，如: https://sky.thatg.co/o=XXXX" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat color="grey" label="取消" @click="showManualInput = false" />
+          <q-btn color="primary" label="解析" @click="onManualSubmit" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <!-- 扫描进度提示 -->
+    <q-dialog :model-value="scanProgress !== ''" seamless position="bottom">
+      <q-card style="width:90%;max-width:400px">
+        <q-card-section class="row items-center">
+          <q-spinner color="primary" size="24px" class="q-mr-sm" />
+          <span class="text-body2">{{ scanProgress }}</span>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+  </div>
+
+  <!-- Quasar UMD JS -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.14/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quasar@2.17.7/dist/quasar.umd.prod.js"></script>
+  <!-- jsQR 由 app.js 内部动态加载，不再使用 script 标签 -->
+  <script>
+window.ITEMS_DB = {
+  2668348:{n:"CharSkyKid_Horn_AP31Bandage",i:"UiOutfitHornAP31Bandage",t:"horn"},
+  5930051:{n:"NPC_AP31ArtistBlue",i:"UiWip",t:"body"},
+  7219740:{n:"NPC_AP31ArtistInjured",i:"UiWip",t:"body"},
+  7645992:{n:"CharSkyKid_Prop_Pinwheel_02",i:"UiOutfitPropPinwheel",t:"prop"},
+  8842536:{n:"CharSkyKid_Hair_AP11Messy_01",i:"UiOutfitHairAP11Messy",t:"hair"},
+  9427151:{n:"CharSkyKid_Prop_BeachBall",i:"UiOutfitPropBeachBall",t:"prop"},
+  9501707:{n:"CharSkyKid_Body_ClassicDress",i:"UiOutfitBodyClassicDress",t:"body"},
+  10057527:{n:"CharSkyKid_Neck_DragonBodyWhite",i:"UiSocialJoinDragonDance",t:"neck"},
+  11666630:{n:"CharSkyKid_Wing_AP13Shoulder_01",i:"UiOutfitCapeAP13Shoulder",t:"wing"},
+  12035514:{n:"CharSkyKid_Hair_WoolHat",i:"UiOutfitHairWoolHat",t:"hair"},
+  15959877:{n:"CharSkyKid_Prop_IceTableSmall",i:"UiOutfitPropIceTableSmall",t:"prop"},
+  16155741:{n:"NPC_CivilianMaleBody",i:"",t:"body"},
+  16599374:{n:"CharSkyKid_Body_AP18LightRobe",i:"UiOutfitBodyAP18LightRobe",t:"body"},
+  19011829:{n:"CharSkyKid_Body_AP08BaggyPants_01",i:"UiOutfitBodyAP08BaggyPants",t:"body"},
+  19915109:{n:"CharSkyKid_Wing_AP30SpiritBird",i:"UiOutfitCapeAP30SpiritBird",t:"wing"},
+  21382025:{n:"CharSkyKid_Hair_LongBob",i:"UiOutfitHairLongBob",t:"hair"},
+  28439235:{n:"CharSkyNPC_Body_JugglerRig",i:"",t:"body"},
+  31003581:{n:"CharSkyKid_Neck_DragonHeadWhite",i:"UiSocialJoinDragonDance",t:"neck"},
+  31683673:{n:"CharSkyKid_Prop_AP23PlaceablePianoBasic",i:"UiOutfitPropAP23PianoBasic",t:"prop"},
+  36993010:{n:"CharSkyKid_Body_Gardener",i:"UiOutfitBodyGardener",t:"body"},
+  38798400:{n:"CharSkyNPC_Body_FatLabor",i:"",t:"body"},
+  39449835:{n:"CharSkyKid_Neck_DragonTailBlack",i:"UiSocialJoinDragonDance",t:"neck"},
+  42895742:{n:"CharSkyKid_Hat_AP27Constellation",i:"UiOutfitHatAP27Constellation",t:"hat"},
+  46311347:{n:"CharSkyNPC_Body_AP16WhiteCropTop",i:"",t:"body"},
+  47028381:{n:"CharSkyKid_Prop_NatureClamShell",i:"UiOutfitPropNatureClamShell",t:"prop"},
+  57978849:{n:"CharSkyKid_Prop_Pinwheel_01",i:"UiOutfitPropPinwheel",t:"prop"},
+  62686802:{n:"CharSkyKid_Body_AP17Injured",i:"UiOutfitBodyAP17Injured",t:"body"},
+  68102609:{n:"CharSkyKid_Wing_WaterWave",i:"UiOutfitCapeWaterWave",t:"wing"},
+  69520136:{n:"CharSkyKid_Wing_WinterPuffer",i:"UiOutfitCapeWinterPuffer",t:"wing"},
+  74506959:{n:"CharSkyKid_Feet_RibbonShoe",i:"UiOutfitFeetRibbonShoe",t:"feet"},
+  78382708:{n:"CharSkyKid_Wing_KizunaAi_Pink",i:"UiOutfitCapeKizunaAi",t:"wing"},
+  78870607:{n:"CharSkyKid_Hair_ColorTufts",i:"UiOutfitHairColorTufts",t:"hair"},
+  85297904:{n:"CharSkyKid_Prop_UnitSphere",i:"UiOutfitPropAP18Ball",t:"prop"},
+  88286199:{n:"CharSkyKid_Feet_KFCGrandpa",i:"UiOutfitFeetKFCGrandpa",t:"feet"},
+  90660037:{n:"CharSkyKid_Prop_APFlagAnim",i:"UiOutfitPropAPFlagAnim",t:"prop"},
+  92214283:{n:"CharSkyKid_Wing_FishPattern",i:"UiOutfitCapeFishPattern",t:"wing"},
+  92994870:{n:"CharSkyKid_Prop_TeaBath",i:"UiOutfitPropTeaBath",t:"prop"},
+  93665472:{n:"CharSkyKid_Horn_BalloonJellyfish",i:"UiOutfitHornBalloonJellyfish",t:"hat"},
+  94314115:{n:"CharSkyKid_Hair_BloomSunflowerBandana",i:"UiOutfitHairBloomSunflowerBandana",t:"hair"},
+  94900427:{n:"CharSkyKid_Prop_StoneCandleLight",i:"UiOutfitPropStoneCandleLight",t:"prop"},
+  96846842:{n:"CharSkyKid_Horn_Pinecone",i:"UiOutfitHornPinecone",t:"hat"},
+  104243961:{n:"CharSkyKid_Hair_AP28Father",i:"UiOutfitHairAP28Father",t:"hair"},
+  111442902:{n:"CharSkyKid_Neck_AP12Scales_01",i:"UiOutfitNeckAP12Scales",t:"neck"},
+  119790202:{n:"CharSkyKid_Prop_AP22HangingLight",i:"UiOutfitPropAP22HangingLight",t:"prop"},
+  120659421:{n:"CharSkyKid_Prop_MischiefCat",i:"UiOutfitPropDOM22Cat",t:"prop"},
+  122710957:{n:"CharSkyKid_Wing_AP09Robe_01",i:"UiOutfitCapeAP09Robe",t:"wing"},
+  123883635:{n:"CharSkyKid_Prop_RugMediumSolid",i:"UiOutfitPropRugMediumSolid",t:"prop"},
+  124583663:{n:"CharSkyKid_Hair_MeteorPigtails",i:"UiOutfitHairMeteorPigtails",t:"hair"},
+  131890888:{n:"CharSkyKid_Prop_WaterBucket",i:"UiOutfitPropWaterBucket",t:"prop"},
+  134220884:{n:"CharSkyKid_Prop_PuzzleChest",i:"UiOutfitPropPuzzleChest",t:"prop"},
+  135173365:{n:"CharSkyKid_Prop_AP22DiningTable",i:"UiOutfitPropAP22DiningTable",t:"prop"},
+  136350340:{n:"CharSkyKid_Feet_AP20ShortStraps",i:"UiOutfitFeetAP20ShortStraps",t:"feet"},
+  141496362:{n:"CharSkyKid_Prop_ShepherdStaff",i:"UiOutfitPropScepterWand",t:"prop"},
+  143015909:{n:"CharSkyKid_Wing_MaskRampEffects",i:"UiOutfitCapeAP27NightElder",t:"wing"},
+  148607714:{n:"CharSkyKid_Neck_Xmas",i:"UiOutfitNeckXmas",t:"neck"},
+  152229566:{n:"CharSkyKid_Body_AP28JellyShorts",i:"UiOutfitBodyAP28JellyShorts",t:"body"},
+  153742709:{n:"CharSkyNPC_Body_AP19MonkRobe",i:"",t:"body"},
+  158418233:{n:"CharSkyKid_Hair_TopSharp",i:"UiOutfitHairTopSharp",t:"hair"},
+  159630415:{n:"CharSkyKid_Body_AP30Romper",i:"UiOutfitBodyAP30Romper",t:"body"},
+  163040607:{n:"CharSkyNPC_Mask_KnightHelmet",i:"",t:"mask"},
+  168028151:{n:"CharSkyKid_Hair_AP04WavyBob_01",i:"UiOutfitHairAP04WavyBob",t:"hair"},
+  171834165:{n:"CharSkyKid_Wing_AP24Arms",i:"UiOutfitCapeAP24Arms",t:"wing"},
+  174990797:{n:"CharSkyKid_Prop_StoneDiningTableLong",i:"UiOutfitPropStoneDiningTableLong",t:"prop"},
+  177057533:{n:"CharSkyKid_Wing_AP16OrangeLove",i:"UiOutfitCapeAP16OrangeLove",t:"wing"},
+  179847918:{n:"CharSkyKid_Prop_FortuneCarousel",i:"UiOutfitPropFortuneCarousel",t:"prop"},
+  181601037:{n:"CharSkyKid_Neck_MedalSilver",i:"UiMenuMedalSilver",t:"neck"},
+  182380113:{n:"CharSkyNPC_Body_AP11Prince",i:"",t:"body"},
+  185578776:{n:"CharSkyKid_Hair_AP07Braid_01",i:"UiOutfitHairAP07Braid",t:"hair"},
+  189805609:{n:"CharSkyKid_Hair_TopTwoKnot",i:"UiOutfitHairTopTwoKnot",t:"hair"},
+  190240622:{n:"CharSkyKid_Prop_IceSofaSide",i:"UiOutfitPropStoneSofaSide",t:"prop"},
+  190298753:{n:"CharSkyNPC_Body_FatLaborWave",i:"",t:"body"},
+  191494937:{n:"CharSkyKid_Prop_StoneDiningTableRound",i:"UiOutfitPropStoneDiningTableRound",t:"prop"},
+  191656498:{n:"CharSkyKid_Hair_DoubleBun",i:"UiOutfitHairDoubleBun",t:"hair"},
+  193895353:{n:"CharSkyKid_Hat_AP30Goggles",i:"UiOutfitHatAP30Goggles",t:"hat"},
+  197626319:{n:"CharSkyKid_Body_BloomSunflowerDress",i:"UiOutfitBodyBloomSunflowerDress",t:"body"},
+  204906579:{n:"CharSkyKid_Body_AP17Apron",i:"UiOutfitBodyAP17Apron",t:"body"},
+  206123876:{n:"CharSkyNPC_Body_StrongLaborHammer",i:"",t:"body"},
+  210900213:{n:"CharSkyKid_Prop_StupaBell",i:"UiWip",t:"prop"},
+  216110408:{n:"CharSkyKid_Horn_BirthdayHat_04",i:"UiOutfitHornBirthdayHat04",t:"hat"},
+  230517294:{n:"CharSkyKid_Prop_Stool",i:"UiOutfitPropStool",t:"prop"},
+  232888027:{n:"CharSkyKid_Horn_BirthdayHat_05",i:"UiOutfitHornBirthdayHat05",t:"hat"},
+  240329801:{n:"CharSkyKid_Horn_AP25YellowPaint",i:"UiOutfitHornAP25YellowPaint",t:"horn"},
+  241955936:{n:"CharSkyKid_Neck_AP20Pendant",i:"UiOutfitPendantAP20",t:"neck"},
+  243600783:{n:"CharSkyKid_Prop_StoneBedSingleIceNe",i:"UiOutfitPropStoneBedSingle",t:"prop"},
+  243876501:{n:"NPC_AP23CellistBasic",i:"",t:"body"},
+  247978469:{n:"CharSkyKid_Hat_SunlightSunglasses",i:"UiOutfitHatSunlightSunglasses",t:"hat"},
+  250062849:{n:"CharSkyKid_Prop_AP28MigrationBell",i:"UiOutfitPropAP28MigrationBell",t:"prop"},
+  250725075:{n:"CharSkyNPC_Body_AP18LightRobe",i:"",t:"body"},
+  251066039:{n:"CharSkyKid_Body_AP28MantaWhisperer",i:"UiOutfitBodyAP28MantaWhisperer",t:"body"},
+  252652358:{n:"CharSkyKid_Mask_ElderRain",i:"UiOutfitMaskElderRain",t:"face"},
+  259920137:{n:"CharSkyNPC_Body_AP11Narcissist",i:"",t:"body"},
+  261157329:{n:"CharSkyKid_Horn_AP15DarkPlant_01",i:"UiOutfitHornAP15DarkPlant",t:"hat"},
+  265421366:{n:"CharSkyKid_Hair_KizunaAi_Red",i:"UiOutfitHairKizunaAiRed",t:"hair"},
+  266898341:{n:"CharSkyKid_Wing_AP13Shawl_01",i:"UiOutfitCapeAP13Shawl",t:"wing"},
+  268095236:{n:"CharSkyKid_Body_AP04CozyPants",i:"UiOutfitBodyAP04CozyPants",t:"body"},
+  268594609:{n:"CharSkyKid_Neck_AP07Pendant",i:"UiOutfitPendantAP07",t:"neck"},
+  272927310:{n:"CharSkyKid_Feet_OreoSlipper",i:"UiOutfitFeetOreoSlipper",t:"feet"},
+  276925723:{n:"CharSkyKid_Wing_AP23PianistCloak",i:"UiOutfitCapeAP23PianistCloak",t:"wing"},
+  277424628:{n:"NPC_AP27Guard",i:"",t:"body"},
+  280230718:{n:"CharSkyKid_Hair_AP16Fire",i:"UiOutfitHairAP16Fire",t:"hair"},
+  282739272:{n:"CharSkyKid_Prop_SkyArtBook01_Closed",i:"UiOutfitPropSkyArtBook",t:"prop"},
+  283405912:{n:"CharSkyKid_Body_AP16GreenCure",i:"UiOutfitBodyAP16GreenCure",t:"body"},
+  290370708:{n:"CharSkyKid_Mask_MischiefCat",i:"UiOutfitMaskDOM22Cat",t:"mask"},
+  294393894:{n:"CharSkyKid_Feet_AP26LumberjackBoots",i:"UiOutfitFeetAP26LumberjackBoots",t:"feet"},
+  295437965:{n:"CharSkyNPC_Horn_SkinnyIntellectualCrown",i:"",t:"horn"},
+  298050356:{n:"CharSkyKid_Hair_AP05Director_01",i:"UiOutfitHairAP05Director",t:"hair"},
+  299998503:{n:"CharSkyKid_Horn_BirthdayHat_01",i:"UiOutfitHornBirthdayHat01",t:"hat"},
+  300610386:{n:"CharSkyKid_Prop_SequencerAnni",i:"UiOutfitPropSequencerAnni",t:"prop"},
+  302731041:{n:"CharSkyKid_Hair_AP29Highlights",i:"UiOutfitHairAP29Highlights",t:"hair"},
+  308173136:{n:"CharSkyKid_Prop_StoneKitchenOvenIceNe",i:"UiOutfitPropStoneKitchenOven",t:"prop"},
+  310226317:{n:"CharSkyKid_Hair_ShortBob",i:"UiOutfitHairShortBob",t:"hair"},
+  313507026:{n:"CharSkyKid_Prop_AP10Brazier_01",i:"UiOutfitPropAP10Brazier",t:"prop"},
+  313890291:{n:"CharSkyKid_Mask_Traveler_01",i:"UiOutfitMaskPSTravelerRed",t:"mask"},
+  315366924:{n:"Nest_MainStreetApartment_Capacity_2",i:"UiOutfitNone",t:"neck"},
+  316776122:{n:"CharSkyKid_Horn_BirthdayHat_02",i:"UiOutfitHornBirthdayHat02",t:"hat"},
+  318648989:{n:"CharSkyKid_Mask_AP17PuffyBeard",i:"UiOutfitMaskAP17PuffyBeard",t:"mask"},
+  320385458:{n:"CharSkyKid_Wing_SwitchRed_01",i:"UiOutfitCapeSwitchRed",t:"wing"},
+  322796797:{n:"CharSkyKid_Prop_IceStool",i:"UiOutfitPropIceStool",t:"prop"},
+  322850602:{n:"CharSkyKid_Wing_FriendshipDuck",i:"UiOutfitCapeFriendshipDuck",t:"wing"},
+  328199268:{n:"NPC_AP27GuardMask",i:"",t:"mask"},
+  330667910:{n:"CharSkyKid_Mask_Traveler_02",i:"UiOutfitMaskPSTravelerWhite",t:"mask"},
+  332144543:{n:"Nest_MainStreetApartment_Capacity_3",i:"UiOutfitNone",t:"neck"},
+  333553741:{n:"CharSkyKid_Horn_BirthdayHat_03",i:"UiOutfitHornBirthdayHat03",t:"hat"},
+  334772634:{n:"CharSkyKid_Prop_AP29Piccolo",i:"UiOutfitPropAP29Piccolo",t:"prop"},
+  335244637:{n:"CharSkyKid_Hair_AP08DoubleBun_01",i:"UiOutfitHairAP08DoubleBun",t:"hair"},
+  338030121:{n:"CharSkyKid_Wing_ClassicTwo_White",i:"UiOutfitCapeTrim",t:"wing"},
+  340088294:{n:"CharSkyKid_Hair_AP13BucketHat_01",i:"UiOutfitHairAP13BucketHat",t:"hair"},
+  343022577:{n:"CharSkyKid_Horn_AP04EarMuffs",i:"UiOutfitHornAP04EarMuffs",t:"horn"},
+  348351073:{n:"CharSkyKid_Neck_AP14Pendant",i:"UiOutfitPendantAP14",t:"neck"},
+  348503857:{n:"CharSkyKid_Mask_AP26Peacock",i:"UiOutfitMaskPeacock",t:"mask"},
+  349632547:{n:"CharSkyKid_Prop_SkyBalloon",i:"UiOutfitPropSkyBalloon",t:"prop"},
+  351343999:{n:"CharSkyKid_Prop_AP11Rose_01",i:"UiOutfitPropAP11Rose",t:"prop"},
+  351601302:{n:"CharSkyKid_Hair_BallCurly",i:"UiOutfitHairBallCurly",t:"hair"},
+  354061063:{n:"CharSkyKid_Body_AnnivYellowGown",i:"UiOutfitBodyAnnivYellowGown",t:"body"},
+  354637946:{n:"CharSkyKid_Prop_StoneDresserLong",i:"UiOutfitPropStoneDresserLong",t:"prop"},
+  357067539:{n:"NPC_AP26Gown",i:"",t:"body"},
+  361641378:{n:"CharSkyKid_Prop_ColorKiteBird",i:"UiOutfitPropColorKiteBird",t:"prop"},
+  364559279:{n:"CharSkyKid_Prop_AP31BlossomTea",i:"UiOutfitPropAP31BlossomTea",t:"prop"},
+  365699781:{n:"Nest_MainStreetApartment_Capacity_1",i:"UiOutfitNone",t:"neck"},
+  367726874:{n:"CharSkyKid_Face_Monocle",i:"UiOutfitFaceMonocle",t:"face"},
+  377387846:{n:"CharSkyKid_Mask_AP09Pigeon_01",i:"UiOutfitMaskAP09Pigeon",t:"mask"},
+  378937945:{n:"CharSkyKid_Mask_AP04Child",i:"UiOutfitMaskAP04Child",t:"mask"},
+  381927458:{n:"CharSkyKid_Wing_AP13NobleCloak_01",i:"UiOutfitCapeAP13NobleCloak",t:"wing"},
+  382859021:{n:"NPC_AP31YoungHuman",i:"UiWip",t:"body"},
+  382990197:{n:"CharSkyKid_Prop_Pinwheel_Red",i:"UiOutfitPropPinwheel_Red",t:"prop"},
+  383870159:{n:"CharSkyKid_Prop_JuiceCup",i:"UiOutfitPropTea",t:"prop"},
+  385577237:{n:"NPC_AP31SuitBlue",i:"UiWip",t:"body"},
+  388197051:{n:"CharSkyKid_Neck_AP30Pendant",i:"UiOutfitPendantAP30",t:"neck"},
+  389333831:{n:"CharSkyKid_Wing_Fish_01",i:"UiOutfitCapeFish",t:"wing"},
+  389783918:{n:"CharSkyKid_Mask_AP27RulerMask",i:"UiOutfitMaskAP27Ruler",t:"mask"},
+  392918653:{n:"CharSkyKid_Hair_TopTwoKnotBig",i:"UiOutfitHairTopTwoKnotBig",t:"hair"},
+  393014201:{n:"CharSkyKid_Wing_AP27NightElder",i:"UiOutfitCapeAP27NightElder",t:"wing"},
+  396560731:{n:"CharSkyKid_Prop_AP03Flute_01",i:"UiOutfitPropAP03LongFlute",t:"prop"},
+  396709100:{n:"CharSkyKid_Hair_MischiefFeatherHat",i:"UiOutfitHairMischiefFeatherHat",t:"hair"},
+  399957901:{n:"CharSkyKid_Prop_AP05Xylophone",i:"UiOutfitPropAP05Xylophone",t:"prop"},
+  400649815:{n:"CharSkyKid_Prop_UnitCylinder",i:"UiOutfitPropPipeBroken",t:"prop"},
+  400728495:{n:"CharSkyKid_Prop_AP14VaseBouquet_01",i:"UiOutfitPropAP14VaseBouquet",t:"prop"},
+  402481655:{n:"CharSkyKid_Horn_RainbowEarring_01",i:"UiOutfitHornRainbowEarring",t:"horn"},
+  411325058:{n:"CharSkyKid_Hair_NatureWater",i:"UiOutfitHairNatureWater",t:"hair"},
+  415201570:{n:"CharSkyKid_Horn_AP29OrbEarring",i:"UiOutfitHornAP29OrbEarring",t:"horn"},
+  415531804:{n:"CharSkyNPC_Body_QixiPants",i:"",t:"body"},
+  415828741:{n:"CharSkyKid_Horn_STARpin_sunglasses",i:"UiOutfitMaskBlueSunglasses",t:"face"},
+  416680174:{n:"CharSkyKid_Hair_ElderDawn",i:"UiOutfitHairElderDawn",t:"hair"},
+  418311439:{n:"CharSkyKid_Prop_AP23Cup",i:"UiOutfitPropAP23Cup",t:"prop"},
+  421401781:{n:"CharSkyNPC_Prop_Sword",i:"",t:"prop"},
+  423244060:{n:"CharSkyKid_Feet_AuroraSneakers",i:"UiOutfitFeetAuroraSneakers",t:"feet"},
+  423685869:{n:"CharSkyKid_Hat_FeastSnowman",i:"UiOutfitHatFeastSnowman",t:"hat"},
+  428290162:{n:"CharSkyKid_Prop_AP31PaintingHouse",i:"UiOutfitPropAP31PaintingHouse",t:"prop"},
+  429032146:{n:"CharSkyKid_Mask_RosePetals",i:"UiOutfitMaskRosePetals",t:"mask"},
+  437722673:{n:"NPC_AP27NightElder",i:"",t:"body"},
+  439176151:{n:"CharSkyKid_Hair_AP25Bob",i:"UiOutfitHairAP25Bob",t:"hair"},
+  441553228:{n:"CharSkyKid_Wing_AP09Phoenix_01",i:"UiOutfitCapeAP09Phoenix",t:"wing"},
+  443250643:{n:"NPC_AP29Layered",i:"",t:"body"},
+  444212788:{n:"CharSkyKid_Neck_ShoulderButterfly",i:"UiWip",t:"neck"},
+  445114499:{n:"CharSkyKid_Prop_AP04Guitar_02",i:"UiOutfitPropReskinGuitar",t:"prop"},
+  448440286:{n:"CharSkyKid_Prop_Saxophone",i:"UiOutfitPropSaxophone",t:"prop"},
+  460877065:{n:"CharSkyKid_Horn_AP12DeluxeFeather_01",i:"UiOutfitHornAP12DeluxeFeather",t:"hat"},
+  465012383:{n:"CharSkyKid_Wing_AP13Coat_01",i:"UiOutfitCapeAP13Coat",t:"wing"},
+  465529931:{n:"CharSkyKid_Horn_Elk",i:"UiOutfitHornElk",t:"horn"},
+  466270181:{n:"NPC_LaborerMaleHeadwrap",i:"",t:"wing"},
+  467964467:{n:"CharSkyKid_Hair_AP24Triangle",i:"UiOutfitHairAP24Triangle",t:"hair"},
+  472085675:{n:"CharSkyKid_Prop_SkyBallGoals",i:"UiOutfitPropDOW22SkyBallGoals",t:"prop"},
+  472119629:{n:"CharSkyKid_Tail_MoonlightRabbit",i:"UiOutfitTailMoonlightRabbit",t:"neck"},
+  473250579:{n:"NPC_AP31Priest",i:"",t:"body"},
+  475588674:{n:"CharSkyKid_Wing_AP20Abyss",i:"UiOutfitCapeAP20Abyss",t:"wing"},
+  478645060:{n:"CharSkyKid_Prop_IceSlideConvex",i:"UiOutfitPropIceSlideConvex",t:"prop"},
+  480878076:{n:"CharSkyNPC_Horn_SkinnyIntellectualChains",i:"",t:"horn"},
+  487803091:{n:"CharSkyKid_Body_RibbonSkirt",i:"UiOutfitBodyRibbonSkirt",t:"body"},
+  490921073:{n:"CharSkyKid_Horn_BoatRaceZongzi",i:"UiOutfitHornBoatRaceZongzi",t:"hat"},
+  492045003:{n:"CharSkyKid_Prop_TriumphIceBoard",i:"UiOutfitPropTriumphIceBoard",t:"prop"},
+  496297629:{n:"CharSkyKid_Wing_SwitchBlue_01",i:"UiOutfitCapeSwitchBlue",t:"wing"},
+  497608138:{n:"CharSkyKid_Mask_AP07Sunglasses",i:"UiOutfitMaskAP07Sunglasses",t:"face"},
+  499685406:{n:"CharSkyKid_Hair_AP02Cone_01",i:"UiOutfitHairAP02Cone",t:"hair"},
+  505461699:{n:"CharSkyKid_Horn_DarkRainbowEarring",i:"UiOutfitHornDarkRainbowEarring",t:"horn"},
+  506655643:{n:"CharSkyKid_Wing_RibbonDressCape",i:"UiOutfitCapeRibbonDressCape",t:"wing"},
+  508053549:{n:"CharSkyKid_Neck_AP24Arms",i:"UiOutfitNeckAP24Arms",t:"neck"},
+  508096697:{n:"CharSkyKid_Neck_AP31Starry",i:"UiOutfitNeckAP31Starry",t:"neck"},
+  510141304:{n:"CharSkyKid_Body_RibbonTieredDress",i:"UiOutfitBodyRibbonTieredDress",t:"body"},
+  511060416:{n:"CharSkyKid_Wing_Blossom_01",i:"UiOutfitCapeBlossom",t:"wing"},
+  512277997:{n:"CharSkyKid_Hair_Spider_01",i:"UiOutfitHairSpider",t:"hair"},
+  515565800:{n:"CharSkyKid_Prop_AP22PendantLight",i:"UiOutfitPropAP22PendantLight",t:"prop"},
+  518018131:{n:"CharSkyKid_Horn_AP15Butterfly_01",i:"UiOutfitHornAP15Butterfly",t:"hat"},
+  520528143:{n:"CharSkyKid_Horn_WitchHat_01",i:"UiOutfitHornWitchHat",t:"hat"},
+  520635031:{n:"CharSkyKid_Prop_IceBlockHorizontal",i:"UiOutfitPropIceBlockHorizontal",t:"prop"},
+  522657778:{n:"CharSkyKid_Mask_BlueSunglasses",i:"UiOutfitMaskBlueSunglasses",t:"face"},
+  525012104:{n:"CharSkyKid_Prop_AnniversaryTrophyG_Generic",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  527452384:{n:"NPC_AP23PianistSuit",i:"",t:"body"},
+  532493211:{n:"CharSkyKid_Prop_AP23WallPosterConch",i:"UiOutfitPropAP23WallPosterConch",t:"prop"},
+  537125579:{n:"CharSkyKid_Feet_Qixiflats",i:"UiOutfitfeetQixiflats",t:"feet"},
+  543336463:{n:"CharSkyKid_Neck_AP24OnionRibbon",i:"UiOutfitNeckAP24OnionRibbon",t:"neck"},
+  543767647:{n:"CharSkyKid_Horn_AP21Deer",i:"UiOutfitHornAP21Deer",t:"horn"},
+  544677782:{n:"CharSkyNPC_Body_AP17Apron",i:"",t:"body"},
+  549282393:{n:"CharSkyKid_Neck_AP21Pendant",i:"UiOutfitPendantAP21",t:"neck"},
+  549718023:{n:"CharSkyKid_Wing_AP15BigManta_01",i:"UiOutfitCapeAP15BigManta",t:"wing"},
+  556395364:{n:"CharSkyKid_Body_ShortPants",i:"UiOutfitBodyShortPants",t:"body"},
+  560539817:{n:"CharSkyKid_Wing_TGCHoodie",i:"UiOutfitCapeTGCHoodie",t:"wing"},
+  561104938:{n:"CharSkyNPC_Body_StrongLabor",i:"",t:"body"},
+  562440888:{n:"CharSkyKid_Prop_AP24ClassicPlush",i:"UiOutfitPropAP24ClassicPlush",t:"prop"},
+  563247171:{n:"CharSkyKid_Hair_AP10Bandana_01",i:"UiOutfitHairAP10Bandana",t:"hair"},
+  565657098:{n:"CharSkyKid_Body_FortuneMuralist",i:"UiOutfitBodyDOF23Muralist",t:"body"},
+  570479295:{n:"CharSkyKid_Mask_AP05Musician_01",i:"UiOutfitMaskAP05Musician",t:"mask"},
+  570621080:{n:"CharSkyKid_Body_AP05JugglerPants_01",i:"UiOutfitBodyAP05JugglerPants",t:"body"},
+  576463963:{n:"CharSkyKid_Mask_Bandana",i:"UiOutfitMaskBandana",t:"mask"},
+  579079763:{n:"CharSkyKid_Hair_AP07Balding_01",i:"UiOutfitHairAP07Balding",t:"hair"},
+  581019533:{n:"CharSkyKid_Hair_AP15Krill_01",i:"UiOutfitHairAP15Krill",t:"hair"},
+  585866161:{n:"CharSkyKid_Wing_AP21Deer",i:"UiOutfitCapeAP21Deer",t:"wing"},
+  586956707:{n:"CharSkyKid_Prop_AP17Chimes",i:"UiOutfitPropAP17Chimes",t:"prop"},
+  589320403:{n:"CharSkyKid_Hair_TopOneSideS",i:"UiOutfitHairTopOneSideS",t:"hair"},
+  599960964:{n:"CharSkyNPC_Body_AP08Lion",i:"",t:"body"},
+  605141665:{n:"CharSkyKid_Hair_PurpleBraids",i:"UiOutfitHairPurpleBraids",t:"hair"},
+  609163907:{n:"CharSkyKid_Horn_Shell_01",i:"UiOutfitHornShell",t:"hat"},
+  617515221:{n:"CharSkyKid_Prop_AP22BedSingle",i:"UiOutfitPropAP22BedSingle",t:"prop"},
+  624845066:{n:"CharSkyKid_Neck_MedalGold",i:"UiMenuMedalGold",t:"neck"},
+  629020744:{n:"CharSkyKid_Mask_TreasureEyePatch",i:"UiOutfitMaskTreasureEyePatch",t:"mask"},
+  630821616:{n:"CharSkyKid_Feet_BalletFlats_Red",i:"UiOutfitFeetBalletFlats_Red",t:"feet"},
+  632704347:{n:"CharSkyKid_Horn_AP27KrillHorns",i:"UiOutfitHornAP27KrillHorns",t:"horn"},
+  634364554:{n:"NPC_AP21KingCloak",i:"",t:"wing"},
+  634715293:{n:"CharSkyKid_Prop_AP30ChallengePlatform",i:"UiOutfitPropAP30ChallengePlatform",t:"prop"},
+  637137758:{n:"CharSkyKid_Neck_AP22Pendant",i:"UiOutfitPendantAP22",t:"neck"},
+  637470210:{n:"CharSkyKid_Prop_ScreenRed",i:"UiOutfitPropScreenRed",t:"prop"},
+  638183642:{n:"CharSkyKid_Horn_Qixi",i:"UiOutfitHornQixi",t:"hat"},
+  638459030:{n:"CharSkyKid_Neck_RibbonBib",i:"UiOutfitNeckRibbonBib",t:"neck"},
+  638878223:{n:"CharSkyKid_Prop_StoneTableSmall",i:"UiOutfitPropStoneTableSmall",t:"prop"},
+  638976622:{n:"CharSkyKid_Prop_AP11Star_01",i:"UiOutfitPropAP11Star",t:"prop"},
+  640785264:{n:"CharSkyKid_Hair_APDancer_01",i:"UiOutfitHairAP05Dancer",t:"hair"},
+  647099451:{n:"CharSkyKid_Prop_StoneBathtubLargeIceNe",i:"UiOutfitPropStoneBathtubLarge",t:"prop"},
+  651777506:{n:"CharSkyKid_Hair_Lion",i:"UiOutfitHairLion",t:"hair"},
+  651891067:{n:"CharSkyKid_Face_AviatorMoth",i:"UiOutfitFaceAviatorMoth",t:"face"},
+  654884315:{n:"CharSkyKid_Wing_AP26BlueBird",i:"UiOutfitCapeAP26BlueBird",t:"wing"},
+  660764419:{n:"CharSkyKid_Prop_AP08Brazier_01",i:"UiOutfitPropAP08Brazier",t:"prop"},
+  662395186:{n:"CharSkyKid_Wing_AP28MantaWhisperer",i:"UiOutfitCapeAP28MantaWhisperer",t:"wing"},
+  662821395:{n:"CharSkyKid_Wing_FortuneHorse",i:"UiOutfitCapeFortuneHorse",t:"wing"},
+  664433535:{n:"NPC_AP25DyeCloth",i:"",t:"wing"},
+  664718346:{n:"CharSkyKid_Prop_QixiUmbrella",i:"UiOutfitPropQixiUmbrella",t:"prop"},
+  665447105:{n:"CharSkyKid_Prop_FortuneFan",i:"UiOutfitPropFortuneFan",t:"prop"},
+  667804750:{n:"CharSkyKid_Hair_AP14TuftedDirector_01",i:"UiOutfitHairAP14TuftedDirector",t:"hair"},
+  672426028:{n:"CharSkyKid_Wing_TGCBlackHoodie",i:"UiOutfitCapeTGCBlackHoodie",t:"wing"},
+  674107192:{n:"CharSkyKid_Prop_SunflowerWallShelf",i:"UiOutfitPropSunflowerWallShelf",t:"prop"},
+  679644723:{n:"CharSkyKid_Face_AP26Plume",i:"UiOutfitFaceAP26Plume",t:"face"},
+  680578814:{n:"CharSkyNPC_Body_AP12YellowTunic_01",i:"",t:"body"},
+  685288461:{n:"CharSkyKid_Mask_Smoke",i:"UiOutfitMaskSmoke",t:"mask"},
+  685532355:{n:"CharSkyKid_Mask_AP29RepairedA",i:"UiOutfitMaskAP29RepairedA",t:"mask"},
+  687599756:{n:"CharSkyKid_Body_AP25BigPants",i:"UiOutfitBodyAP25BigPants",t:"body"},
+  689212828:{n:"CharSkyKid_Body_AP23PianistBasic",i:"UiOutfitBodyAP23PianistBasic",t:"body"},
+  691838905:{n:"CharSkyKid_Prop_AP23Bench",i:"UiOutfitPropAP23Bench",t:"prop"},
+  692626208:{n:"CharSkyKid_Wing_NatureWaterfall",i:"UiOutfitCapeNatureWaterfall",t:"wing"},
+  693099209:{n:"CharSkyKid_Prop_AP17Manta",i:"UiOutfitPropAP17Manta",t:"prop"},
+  695266768:{n:"CharSkyKid_Hair_AP12FeatherHat_01",i:"UiOutfitHairAP12FeatherHat",t:"hair"},
+  695339321:{n:"CharSkyNPC_Body_SkinnyIntellectual",i:"",t:"body"},
+  701147810:{n:"NPC_AP24BellFull",i:"",t:"body"},
+  702309974:{n:"CharSkyKid_Mask_AP29RepairedB",i:"UiOutfitMaskAP29RepairedB",t:"mask"},
+  704153146:{n:"CharSkyKid_Wing_SunlightTowelBlue",i:"UiOutfitCapeSunlightTowelBlue",t:"wing"},
+  705761080:{n:"CharSkyKid_Wing_AP06Trim_01",i:"UiOutfitCapeAP06Trim",t:"wing"},
+  710288298:{n:"CharSkyKid_Prop_MoonlightLantern",i:"UiOutfitPropMoonlightLantern",t:"prop"},
+  714872201:{n:"CharSkyKid_Prop_MeteorHeart",i:"UiOutfitPropMeteorHeart",t:"prop"},
+  716837019:{n:"CharSkyKid_Wing_AP15DarkPlant_01",i:"UiOutfitCapeAP15DarkPlant",t:"wing"},
+  717260699:{n:"CharSkyKid_Body_AP23PianistSuit",i:"UiOutfitBodyAP23PianistSuit",t:"body"},
+  719087593:{n:"CharSkyKid_Mask_AP29RepairedC",i:"UiOutfitMaskAP29RepairedC",t:"mask"},
+  729135671:{n:"CharSkyKid_Wing_MischiefCat",i:"UiOutfitCapeDOM22Cat",t:"wing"},
+  735408670:{n:"CharSkyKid_Neck_CrabBandana",i:"UiOutfitNeckCrabBandana",t:"neck"},
+  735865212:{n:"CharSkyKid_Mask_AP29RepairedD",i:"UiOutfitMaskAP29RepairedD",t:"mask"},
+  738751550:{n:"CharSkyKid_Prop_SnowmanElk",i:"UiOutfitHornElk",t:"prop"},
+  739857211:{n:"CharSkyKid_Body_MonkPants",i:"UiOutfitBodyMonkPants",t:"body"},
+  746070101:{n:"CharSkyKid_Neck_AP18Pendant",i:"UiOutfitPendantAP18",t:"neck"},
+  748003864:{n:"CharSkyKid_Wing_AP10YellowCape_01",i:"UiOutfitCapeAP10YellowCape",t:"wing"},
+  752338700:{n:"CharSkyKid_Hair_AP15Manta_01",i:"UiOutfitHairAP15Manta",t:"hair"},
+  752642831:{n:"CharSkyKid_Mask_AP29RepairedE",i:"UiOutfitMaskAP29RepairedE",t:"mask"},
+  753268027:{n:"CharSkyKid_Hair_FriendshipDuck",i:"UiOutfitHairFriendshipDuck",t:"hair"},
+  755945769:{n:"CharSkyKid_Hat_SunlightJelly",i:"UiOutfitHatSunlightJelly",t:"hat"},
+  762330186:{n:"CharSkyKid_Body_AP16SlateRunaway",i:"UiOutfitBodyAP16SlateRunaway",t:"body"},
+  764327266:{n:"CharSkyNPC_Body_AP10ClassClown",i:"",t:"body"},
+  766797080:{n:"CharSkyKid_Hair_ShoulderLongTie",i:"UiOutfitHairShoulderLongTie",t:"hair"},
+  769730861:{n:"CharSkyKid_Wing_TGCWireframe",i:"UiOutfitCapeTGCWireframe",t:"wing"},
+  772190650:{n:"CharSkyNPC_Body_Invisible",i:"",t:"body"},
+  772545524:{n:"CharSkyKid_Prop_AP19UltimateCamera",i:"UiOutfitPropAP19UltimateCamera",t:"prop"},
+  772774119:{n:"CharSkyKid_Hair_FortuneSnake",i:"UiOutfitHairFortuneSnake",t:"hair"},
+  774729659:{n:"CharSkyKid_Wing_Wisteria_01",i:"UiOutfitCapeWisteria",t:"wing"},
+  776794517:{n:"CharSkyNPC_Prop_Spear",i:"",t:"prop"},
+  776944197:{n:"CharSkyKid_Mask_ElderDay_02",i:"UiOutfitMaskElderDay2",t:"face"},
+  777066155:{n:"CharSkyKid_Hair_AP02Bhutan_01",i:"UiOutfitHairAP02Bhutan",t:"hair"},
+  777821397:{n:"CharSkyKid_Hair_ElderBro",i:"UiOutfitHairElderBro",t:"hair"},
+  785182973:{n:"CharSkyKid_Body_AP12DarkTunic_01",i:"UiOutfitBodyAP12DarkTunic",t:"body"},
+  792785995:{n:"NPC_AP31VictorianDressGreen",i:"UiWip",t:"body"},
+  797945263:{n:"CharSkyKid_Horn_OreoHeadband",i:"UiOutfitHornOreoHat",t:"hat"},
+  798847432:{n:"CharSkyKid_Wing_AP07Aloha_01",i:"UiOutfitCapeAP07Aloha",t:"wing"},
+  801819898:{n:"CharSkyNPC_Body_FemaleCivilian",i:"",t:"body"},
+  801960077:{n:"CharSkyKid_Neck_AP10Pendant",i:"UiOutfitPendantAP10",t:"neck"},
+  803430286:{n:"CharSkyKid_Wing_APDirector_01",i:"UiOutfitCapeAP05Director",t:"wing"},
+  804970623:{n:"CharSkyKid_Mask_Dragon",i:"UiOutfitMaskDragon",t:"mask"},
+  805833241:{n:"CharSkyKid_Hat_AP26RedBow",i:"UiOutfitHatAP26RedBow",t:"hat"},
+  807441841:{n:"CharSkyNPC_Horn_StrongLaborChains",i:"",t:"horn"},
+  817549769:{n:"CharSkyKid_Prop_CloudMusicTable",i:"UiOutfitPropCloudMusicTable",t:"prop"},
+  817681551:{n:"CharSkyKid_Prop_AP27Projector",i:"UiOutfitPropAP27Projector",t:"prop"},
+  819118062:{n:"CharSkyKid_Mask_AP30Puffin",i:"UiOutfitMaskAP30Puffin",t:"mask"},
+  819999441:{n:"CharSkyNPC_Horn_FatLaborChains",i:"",t:"horn"},
+  820007464:{n:"CharSkyKid_Feet_AP27GuardBoots",i:"UiOutfitFeetAP27GuardBoots",t:"feet"},
+  820123732:{n:"CharSkyKid_Prop_StarJar",i:"UiOutfitPropStarJar",t:"prop"},
+  823793333:{n:"CharSkyKid_Hat_AP27ManateeChibi",i:"UiOutfitHatAP27ManateeChibi",t:"hat"},
+  825787368:{n:"CharSkyKid_Prop_IceSlideConcave",i:"UiOutfitPropIceSlideConcave",t:"prop"},
+  826142239:{n:"CharSkyKid_Prop_AP30ChallengeTarget",i:"UiOutfitPropAP30ChallengeTarget",t:"prop"},
+  828149591:{n:"CharSkyKid_Horn_PumpkinCrab",i:"UiOutfitHornPumpkinCrab",t:"hat"},
+  829098419:{n:"CharSkyKid_Mask_AP13Snorkel_01",i:"UiOutfitMaskAP13Snorkel",t:"mask"},
+  832452232:{n:"CharSkyKid_Wing_SpiderWeb_01",i:"UiOutfitCapeSpiderWeb",t:"wing"},
+  834342298:{n:"CharSkyKid_Prop_StoneSofaCorner",i:"UiOutfitPropStoneSofaCorner",t:"prop"},
+  834381284:{n:"CharSkyKid_Hair_AP16RunawayBob",i:"UiOutfitHairAP16RunawayBob",t:"hair"},
+  838310270:{n:"CharSkyKid_Prop_PastryPlush",i:"UiOutfitPropPastryPlush",t:"prop"},
+  838868770:{n:"CharSkyKid_Mask_AP14LongTufts_01",i:"UiOutfitMaskAP14LongTufts",t:"mask"},
+  839472537:{n:"CharSkyKid_Wing_AP08Spider_01",i:"UiOutfitCapeAP08Spider",t:"wing"},
+  843122153:{n:"CharSkyKid_Prop_FortunePlant",i:"UiOutfitPropFortunePlant",t:"prop"},
+  844189904:{n:"CharSkyKid_Wing_APJuggler_01",i:"UiOutfitCapeAP05Juggler",t:"wing"},
+  847985255:{n:"CharSkyKid_Hair_AP21HunterBun",i:"UiOutfitHairAP21HunterBun",t:"hair"},
+  850155893:{n:"CharSkyKid_Mask_ElderDawn_02",i:"UiOutfitMaskElderDawn2",t:"face"},
+  856905140:{n:"CharSkyNPC_Horn_FatLaborChains_02",i:"",t:"horn"},
+  858492530:{n:"CharSkyKid_Prop_AP10Jar_01",i:"UiOutfitPropAP10Jar",t:"prop"},
+  862984657:{n:"CharSkyKid_Hair_AP06WizardHat_01",i:"UiOutfitHairAP06WizardHat",t:"hair"},
+  863399530:{n:"CharSkyKid_Mask_AP10MaskD_01",i:"UiOutfitMaskAP10MaskD",t:"mask"},
+  867290899:{n:"CharSkyKid_Prop_ColorKiteCrab",i:"UiOutfitPropColorKiteCrab",t:"prop"},
+  868326091:{n:"CharSkyKid_Prop_MoonlightPoster",i:"UiOutfitPropMoonlightPoster",t:"prop"},
+  870333428:{n:"CharSkyKid_Face_Anniversary3DGlasses",i:"UiOutfitPropAnniversary3DGlasses",t:"face"},
+  870343583:{n:"CharSkyKid_Horn_CloudMusicHeadphones_temp",i:"UiOutfitHornCloudMusicHeadphones",t:"horn"},
+  874165952:{n:"CharSkyKid_Mask_AP08Spider",i:"UiOutfitMaskAP08Spider",t:"mask"},
+  878008923:{n:"CharSkyKid_Prop_SnowmanBodySmall",i:"UiOutfitPropSnowmanBodySmall",t:"prop"},
+  880849997:{n:"CharSkyKid_Prop_Surfboard",i:"UiOutfitPropSurfboard",t:"prop"},
+  884373594:{n:"CharSkyKid_Feet_AP23WrapSandals",i:"UiOutfitFeetAP23WrapSandals",t:"feet"},
+  884875389:{n:"CharSkyKid_Wing_AP16Wind",i:"UiOutfitCapeAP16Wind",t:"wing"},
+  887471242:{n:"CharSkyKid_Wing_AP16ButterflyYellow",i:"UiOutfitCapeAP16ButterflyYellow",t:"wing"},
+  888954010:{n:"CharSkyKid_Prop_ButterflyFountain",i:"UiOutfitPropButterflyFountain",t:"prop"},
+  891667449:{n:"CharSkyKid_Prop_PlaceableMessage",i:"UiOutfitPropPlaceableMessage",t:"prop"},
+  894646226:{n:"CharSkyKid_Hair_AP17BandanaBraid",i:"UiOutfitHairAP17BandanaBraid",t:"hair"},
+  895433144:{n:"CharSkyKid_Face_AP28RoundGlasses",i:"UiOutfitFaceAP28RoundGlasses",t:"face"},
+  900398132:{n:"CharSkyKid_Hair_AP12RuffledLong_01",i:"UiOutfitHairAP12RuffledLong",t:"hair"},
+  900914909:{n:"CharSkyKid_Prop_AP07HandPan",i:"UiOutfitPropAP07HandPan",t:"prop"},
+  905270780:{n:"CharSkyKid_Mask_AP21Eyebrows",i:"UiOutfitMaskAP21Eyebrows",t:"mask"},
+  915389313:{n:"CharSkyKid_Wing_TreasureCoin",i:"UiOutfitCapeTreasureCoin",t:"wing"},
+  922827644:{n:"CharSkyKid_Prop_SnowmanButton",i:"UiOutfitPropSnowmanButton",t:"prop"},
+  928886892:{n:"CharSkyKid_Wing_ClassicTwo_Beige",i:"UiOutfitCapeTrim",t:"wing"},
+  932421922:{n:"CharSkyKid_Prop_AP31SunflowerVase",i:"UiOutfitPropAP31SunflowerVase",t:"prop"},
+  940241865:{n:"CharSkyKid_Prop_AP27TeaStall",i:"UiOutfitPropAP27TeaStall",t:"prop"},
+  940537212:{n:"CharSkyKid_Neck_AP31StrawHat",i:"UiWip",t:"neck"},
+  944179865:{n:"NPC_AP22Designer",i:"",t:"body"},
+  945835400:{n:"CharSkyKid_Prop_Shield_01",i:"",t:"prop"},
+  946432484:{n:"CharSkyKid_Prop_IslandUmbrella_01",i:"UiOutfitPropAP07BeachUmbrella",t:"prop"},
+  947873621:{n:"CharSkyKid_Neck_WinterScarf_Ghost",i:"UiOutfitNeckWinterScarfGhost",t:"neck"},
+  947901990:{n:"CharSkyKid_Hair_AP16ClassicAurora",i:"UiOutfitHairAP16ClassicAurora",t:"hair"},
+  948938519:{n:"NPC_AP24Onion",i:"",t:"body"},
+  953697696:{n:"CharSkyKid_Prop_StoneCubeSmall",i:"UiOutfitPropStoneCubeSmall",t:"prop"},
+  955810815:{n:"CharSkyKid_Hair_AP14JesterHood_01",i:"UiOutfitHairAP14JesterHood",t:"hair"},
+  956064331:{n:"CharSkyKid_Body_AP28BirdTunic",i:"UiOutfitBodyAP28BirdTunic",t:"body"},
+  959234770:{n:"CharSkyNPC_Body_AP12BlueTunic_01",i:"",t:"body"},
+  962984138:{n:"CharSkyKid_Hair_AP18Spiky",i:"UiOutfitHairAP18Spiky",t:"hair"},
+  965050096:{n:"CharSkyKid_Prop_PuzzlePressurePlate",i:"UiOutfitPropPuzzlePressurePlate",t:"prop"},
+  966853540:{n:"CharSkyKid_Hair_AP27HelmetPlumed",i:"UiOutfitHairAP27HelmetPlumed",t:"hair"},
+  968780178:{n:"CharSkyKid_Body_AP19MonkRobe",i:"UiOutfitBodyAP19MonkRobe",t:"body"},
+  968949049:{n:"CharSkyKid_Mask_AP10Sticks_01",i:"UiOutfitMaskAP10Sticks",t:"mask"},
+  970149675:{n:"CharSkyKid_Hair_FortunePonytail",i:"UiOutfitHairFortunePonytail",t:"hair"},
+  970968741:{n:"CharSkyKid_Prop_IceDresserTall",i:"UiOutfitPropStoneDresserTall",t:"prop"},
+  971519645:{n:"CharSkyKid_Prop_SnowmanEye",i:"UiOutfitPropSnowmanEye",t:"prop"},
+  971855908:{n:"CharSkyKid_Body_WarriorPants",i:"UiOutfitBodyWarriorPants",t:"body"},
+  976560518:{n:"CharSkyNPC_Body_AP14JesterPants_01",i:"",t:"body"},
+  977491987:{n:"NPC_AP24Ears",i:"",t:"body"},
+  983280232:{n:"CharSkyKid_Prop_MuralLight",i:"UiMenuCurrencyColorWhiteSymbol",t:"prop"},
+  985276781:{n:"CharSkyKid_Body_AP26Lumberjack",i:"UiOutfitBodyAP26Lumberjack",t:"body"},
+  985301559:{n:"CharSkyKid_Hair_AP10PonytailDreads_01",i:"UiOutfitHairAP10PonytailDreads",t:"hair"},
+  985424833:{n:"CharSkyKid_Wing_AP22Designer",i:"UiOutfitCapeAP22Designer",t:"wing"},
+  986842510:{n:"CharSkyKid_Wing_AP25Ribbons",i:"UiOutfitCapeAP25Ribbons",t:"wing"},
+  987619822:{n:"CharSkyNPC_Prop_Oar",i:"",t:"prop"},
+  990352394:{n:"CharSkyKid_Prop_CrabOfCompetition_Gold",i:"UiOutfitPropCrabOfCompetitionGold",t:"prop"},
+  992040684:{n:"CharSkyKid_Wing_AP31AlmondBlossom",i:"UiOutfitCapeAP31AlmondBlossom",t:"wing"},
+  992885953:{n:"CharSkyKid_Prop_Table",i:"UiOutfitPropChair",t:"prop"},
+  998517415:{n:"CharSkyKid_Hair_Traveler_01",i:"UiOutfitHairPSTravelerRed",t:"hair"},
+  999368342:{n:"CharSkyKid_Horn_AP21Crown",i:"UiOutfitHornAP21Crown",t:"hat"},
+  1001062354:{n:"CharSkyKid_Hair_AP06ScoutHat_01",i:"UiOutfitHairAP06ScoutHat",t:"hair"},
+  1003584869:{n:"CharSkyKid_Body_SunlightDress",i:"UiOutfitBodySunlightDress",t:"body"},
+  1005397929:{n:"CharSkyKid_Horn_SunflowerHeadwear",i:"UiOutfitHornSunflowerHeadwear",t:"horn"},
+  1008257597:{n:"CharSkyKid_Prop_ColorfulSilkBall",i:"UiOutfitPropColorfulSilkBall",t:"prop"},
+  1008750552:{n:"CharSkyNPC_Body_AP21King",i:"",t:"body"},
+  1009654894:{n:"CharSkyKid_Prop_SunlightSurfboardSporty",i:"UiOutfitPropSunlightSurfboardSporty",t:"prop"},
+  1015295034:{n:"CharSkyKid_Hair_Traveler_02",i:"UiOutfitHairPSTravelerWhite",t:"hair"},
+  1016529682:{n:"CharSkyKid_Body_AP21LinenPants",i:"UiOutfitBodyAP21LinenPants",t:"body"},
+  1018554765:{n:"CharSkyKid_Horn_AP20MessageBoat",i:"UiMenuBuffBoat",t:"hat"},
+  1018998892:{n:"CharSkyKid_Prop_TriumphFlagPrairie",i:"UiOutfitPropTriumphFlagPrairie",t:"prop"},
+  1021011859:{n:"CharSkyKid_Prop_Voice",i:"UiOutfitPropHorn",t:"prop"},
+  1021189534:{n:"CharSkyNPC_Body_ActorRig",i:"",t:"body"},
+  1022316355:{n:"CharSkyKid_Wing_TriumphIce",i:"UiOutfitCapeTriumphIce",t:"wing"},
+  1022613391:{n:"CharSkyKid_Hair_AP31AlmondBlossom",i:"UiOutfitHairAP31AlmondBlossom",t:"hair"},
+  1023970646:{n:"CharSkyKid_Wing_AP29Shush",i:"UiOutfitCapeAP29Shush",t:"wing"},
+  1026150557:{n:"CharSkyKid_Prop_Bucket",i:"UiOutfitPropBucket",t:"prop"},
+  1031539147:{n:"CharSkyKid_Neck_AP27Pendant",i:"UiOutfitPendantAP27",t:"neck"},
+  1032801203:{n:"CharSkyKid_Neck_AP12Pendant",i:"UiOutfitPendantAP12",t:"neck"},
+  1040588703:{n:"CharSkyKid_Mask_AP14Determined_01",i:"UiOutfitMaskAP14Determined",t:"mask"},
+  1044037391:{n:"CharSkyKid_Mask_AP02Deer_01",i:"UiOutfitMaskAP02Deer",t:"mask"},
+  1047044186:{n:"CharSkyKid_Wing_AP28BirdWhisperer",i:"UiOutfitCapeAP28BirdWhisperer",t:"wing"},
+  1049677321:{n:"CharSkyKid_Prop_FortuneCoupletPoster",i:"UiOutfitPropFortuneCoupletPoster",t:"prop"},
+  1054319781:{n:"CharSkyKid_Hair_AP11ConeHat_01",i:"UiOutfitHairAP11ConeHat",t:"hair"},
+  1057545173:{n:"CharSkyKid_Prop_IceBedSingle",i:"UiOutfitPropStoneBedSingle",t:"prop"},
+  1057666324:{n:"CharSkyKid_Wing_Design01",i:"UiOutfitCapeDesign01",t:"wing"},
+  1060478515:{n:"CharSkyKid_Prop_AP08Dundun_02",i:"UiOutfitPropReskinDundun",t:"prop"},
+  1064146256:{n:"CharSkyKid_Prop_Bass",i:"UiOutfitPropBass",t:"prop"},
+  1066013135:{n:"CharSkyKid_Prop_SunflowerRugHalfCircle",i:"UiOutfitPropSunflowerRugHalfCircle",t:"prop"},
+  1066276511:{n:"CharSkyKid_Prop_StoneArmchair",i:"UiOutfitPropStoneArmchair",t:"prop"},
+  1067168961:{n:"CharSkyKid_Body_AP24Classic",i:"UiOutfitBodyAP24Classic",t:"body"},
+  1075871354:{n:"CharSkyKid_Hair_TopOneSideL",i:"UiOutfitHairTopOneSideL",t:"hair"},
+  1078336693:{n:"CharSkyKid_Body_NatureFlowyDress",i:"UiOutfitBodyNatureFlowyDress",t:"body"},
+  1078516708:{n:"CharSkyKid_Body_ColorTiedJumpsuit",i:"UiOutfitBodyColorTiedJumpSuit",t:"body"},
+  1078517906:{n:"CharSkyKid_Hair_ElderRain",i:"UiOutfitHairElderRain",t:"hair"},
+  1079120316:{n:"CharSkyKid_Prop_AP10Bookshelf_01",i:"UiOutfitPropAP10Bookshelf",t:"prop"},
+  1079685410:{n:"CharSkyKid_Wing_TeamRain",i:"UiOutfitCapeTeamRain",t:"wing"},
+  1084705569:{n:"NPC_AP29PleatedCivilian",i:"",t:"body"},
+  1088632540:{n:"CharSkyKid_Prop_AP27ManateePlush",i:"UiOutfitPropAP27ManateePlush",t:"prop"},
+  1091766677:{n:"CharSkyKid_Hair_Bun",i:"UiOutfitHairBun",t:"hair"},
+  1092648973:{n:"CharSkyKid_Hair_TopOneSideM",i:"UiOutfitHairTopOneSideM",t:"hair"},
+  1092928798:{n:"CharSkyKid_Hair_AP16Earth",i:"UiOutfitHairAP16Earth",t:"hair"},
+  1096380139:{n:"CharSkyKid_Neck_AP09Pendant",i:"UiOutfitPendantAP09",t:"neck"},
+  1097951337:{n:"CharSkyKid_Horn_AP12Dove_01",i:"UiOutfitHornAP12Dove",t:"hat"},
+  1097954141:{n:"CharSkyKid_Feet_AP31Clogs",i:"UiOutfitFeetAP31Clogs",t:"feet"},
+  1098211010:{n:"CharSkyKid_Wing_AP28GuardianCape",i:"UiOutfitCapeAP28Guardian",t:"wing"},
+  1098827945:{n:"CharSkyKid_Horn_AP28ButterflyAntennae",i:"UiOutfitHornAP28ButterflyAntennae",t:"hat"},
+  1100765809:{n:"CharSkyKid_Horn_AP12SideFeather_01",i:"UiOutfitHornAP12SideFeather",t:"hat"},
+  1101767308:{n:"CharSkyKid_Prop_BoatRaceHammock",i:"UiOutfitPropBoatRaceHammock",t:"prop"},
+  1105326296:{n:"CharSkyKid_Prop_RugMediumArgyle",i:"UiOutfitPropRugMediumArgyle",t:"prop"},
+  1105476656:{n:"CharSkyKid_Prop_SequencerStation",i:"UiOutfitPropSequencerStation",t:"prop"},
+  1105594441:{n:"CharSkyKid_Mask_ChildrenWhiteEyelash",i:"UiOutfitMaskChildrenWhiteEyelash",t:"mask"},
+  1106159439:{n:"CharSkyKid_Hat_PersonalityPaintbrush",i:"UiOutfitHatPersonalityPaintbrush",t:"hat"},
+  1109294427:{n:"CharSkyKid_Hair_MischiefSmoked",i:"",t:"hair"},
+  1112272068:{n:"CharSkyKid_Hat_AP27MemoryFlowers",i:"UiOutfitHatAP27MemoryFlowers",t:"hat"},
+  1117786973:{n:"CharSkyKid_Neck_AP03Pendant",i:"UiOutfitPendantAP03",t:"neck"},
+  1118367915:{n:"CharSkyNPC_Horn_KFCGrandpa",i:"UiOutfitHornKFCGrandpa",t:"horn"},
+  1123438996:{n:"CharSkyKid_Prop_Snowboard",i:"UiOutfitPropSnowboard",t:"prop"},
+  1125212215:{n:"CharSkyKid_Mask_Tiger_01",i:"UiOutfitMaskTiger",t:"mask"},
+  1125519288:{n:"CharSkyKid_Prop_RugSmallStripes",i:"UiOutfitPropRugSmallStripes",t:"prop"},
+  1127661976:{n:"CharSkyKid_Hair_AP30TaperDirector",i:"UiOutfitHairAP30TaperDirector",t:"hair"},
+  1128415142:{n:"CharSkyKid_Prop_TriumphFlagSunset",i:"UiOutfitPropTriumphFlagSunset",t:"prop"},
+  1128529984:{n:"CharSkyKid_Prop_AP23ClothDivider",i:"UiOutfitPropAP23ClothDivider",t:"prop"},
+  1137446101:{n:"CharSkyKid_Hair_AP16Water",i:"UiOutfitHairAP16Water",t:"hair"},
+  1139229702:{n:"CharSkyKid_Horn_TuneBand",i:"UiOutfitNone",t:"horn"},
+  1140633536:{n:"CharSkyKid_Wing_SunlightShawl",i:"UiOutfitCapeSunlightShawl",t:"wing"},
+  1140668738:{n:"CharSkyKid_Wing_TeamSunset",i:"UiOutfitCapeTeamSunset",t:"wing"},
+  1141508341:{n:"CharSkyKid_Wing_ColorBrushShawl",i:"UiOutfitCapeColorBrushShawl",t:"wing"},
+  1145032021:{n:"CharSkyKid_Body_QixiPants",i:"UIOutfitBodyQixiPants",t:"body"},
+  1147049062:{n:"CharSkyKid_Body_AP24Invisible",i:"UiOutfitBodyAP24Invisible",t:"body"},
+  1147334487:{n:"CharSkyKid_Prop_AnniversaryClapboard",i:"UiOutfitPropAnniversaryClapboard",t:"prop"},
+  1151349110:{n:"CharSkyNPC_Body_AP09Yeti_01",i:"",t:"body"},
+  1151632134:{n:"CharSkyKid_Hair_ShoulderLong",i:"UiOutfitHairShoulderLong",t:"hair"},
+  1153927328:{n:"CharSkyKid_Prop_Sunflower",i:"UiOutfitPropSunflower",t:"prop"},
+  1154523481:{n:"CharSkyNPC_Body_StrongKnight",i:"",t:"body"},
+  1155951821:{n:"CharSkyKid_Wing_AP16Earth",i:"UiOutfitCapeAP16Earth",t:"wing"},
+  1157549055:{n:"CharSkyKid_Mask_AP13SnorkelLite_01",i:"UiOutfitMaskAP13SnorkelLite",t:"mask"},
+  1158719606:{n:"CharSkyKid_Prop_AP30ChallengeBouncePad_2",i:"UiOutfitPropAP30ChallengeBouncePad2",t:"prop"},
+  1162605695:{n:"CharSkyKid_Hat_AP31FloppyHat",i:"UiOutfitHatAP31FloppyHat",t:"hat"},
+  1163474709:{n:"NPC_AP31WorkerDressBlue",i:"UiWip",t:"body"},
+  1164341765:{n:"CharSkyKid_Wing_TeamDusk",i:"UiOutfitCapeTeamDusk",t:"wing"},
+  1164523906:{n:"NPC_AP31Brother",i:"UiWip",t:"body"},
+  1171373479:{n:"CharSkyKid_Hair_AP14CurlyLong_01",i:"UiOutfitHairAP14CurlyLong",t:"hair"},
+  1175497225:{n:"CharSkyKid_Prop_AP30ChallengeBouncePad_3",i:"UiOutfitPropAP30ChallengeBouncePad3",t:"prop"},
+  1176158362:{n:"CharSkyKid_Wing_AP14Jester_01",i:"UiOutfitCapeAP14Jester",t:"wing"},
+  1178170170:{n:"CharSkyKid_Neck_AP08Pendant",i:"UiOutfitPendantAP08",t:"neck"},
+  1181948107:{n:"CharSkyKid_Hair_AP09Yeti_01",i:"UiOutfitHairAP09Yeti",t:"hair"},
+  1182848068:{n:"CharSkyKid_Hair_AP10StrawCrown_01",i:"UiOutfitHairAP10StrawCrown",t:"hair"},
+  1184087298:{n:"CharSkyKid_Prop_DecorFoldedCloth",i:"UiOutfitPropDecorFoldedCloth",t:"prop"},
+  1186393635:{n:"CharSkyKid_Wing_AP25Detached",i:"UiOutfitCapeAP25Detached",t:"wing"},
+  1188947706:{n:"CharSkyKid_Feet_SeaFoam",i:"UiOutfitFeetSeaFoam",t:"feet"},
+  1190954465:{n:"CharSkyKid_Mask_AP16Water",i:"UiOutfitMaskAP16Water",t:"mask"},
+  1191379798:{n:"NPC_AP30Romper",i:"",t:"body"},
+  1192794220:{n:"CharSkyKid_Prop_PipeBroken_01",i:"UiOutfitPropPipeBroken",t:"prop"},
+  1196366474:{n:"CharSkyKid_Prop_OreoPlush",i:"UiOutfitPropOreoPlush",t:"prop"},
+  1205733815:{n:"CharSkyKid_Wing_AP02Fur_01",i:"UiOutfitCapeAP02Fur",t:"wing"},
+  1206191412:{n:"CharSkyKid_Feet_BalletFlats",i:"UiOutfitFeetBalletFlats",t:"feet"},
+  1207265702:{n:"CharSkyKid_Prop_LemonadeStand",i:"UiOutfitPropTea",t:"prop"},
+  1207553616:{n:"CharSkyKid_Prop_AP27ButterflyToy",i:"UiOutfitPropAP27ButterflyToy",t:"prop"},
+  1209963222:{n:"CharSkyKid_Prop_MuralVoid",i:"UiMenuSpellVoid",t:"prop"},
+  1210172296:{n:"CharSkyKid_Prop_Brick",i:"UiOutfitPropBrick",t:"prop"},
+  1212774255:{n:"CharSkyKid_Body_Ghost",i:"UiOutfitBodyClassicDress",t:"body"},
+  1216449043:{n:"CharSkyKid_Hair_MoonlightUpdo",i:"UiOutfitHairMoonlightUpdo",t:"hair"},
+  1216836155:{n:"CharSkyKid_Prop_ShellMusicBox",i:"UiOutfitPropShellMusicBox",t:"prop"},
+  1220898723:{n:"CharSkyKid_Body_SwimTrunks",i:"UiOutfitBodySwimTrunks",t:"body"},
+  1222254814:{n:"CharSkyKid_Prop_StoneKitchenDrawers",i:"UiOutfitPropStoneKitchenDrawers",t:"prop"},
+  1227125760:{n:"CharSkyKid_Mask_AP09Rabbit_01",i:"UiOutfitMaskAP09Rabbit",t:"mask"},
+  1228281990:{n:"CharSkyKid_Prop_RugSmallClassic",i:"UiOutfitPropRugSmallClassic",t:"prop"},
+  1228521966:{n:"CharSkyNPC_Prop_PowerGlove",i:"",t:"prop"},
+  1229053584:{n:"CharSkyKid_Hair_BraidSideSmall",i:"UiOutfitHairBraidSideSmall",t:"hair"},
+  1229210180:{n:"CharSkyKid_Prop_AnniversaryCarpet",i:"UiOutfitPropAnniversaryCarpet",t:"prop"},
+  1235210873:{n:"NPC_AP31BuzzBlonde",i:"UiOutfitHairBuzz",t:"hair"},
+  1237767078:{n:"CharSkyKid_Prop_AP03PanFlute_01",i:"UiOutfitPropAP03PanFlute",t:"prop"},
+  1239792999:{n:"CharSkyKid_Wing_AP25DyeCloth",i:"UiOutfitCapeAP25DyeCloth",t:"wing"},
+  1241127007:{n:"CharSkyKid_Prop_JarTall",i:"UiOutfitPropTallJar",t:"prop"},
+  1245852319:{n:"CharSkyKid_Wing_KizunaAi_Red",i:"UiOutfitCapeKizunaAi",t:"wing"},
+  1249084204:{n:"CharSkyKid_Horn_CursorHairpin",i:"UiOutfitHornCursorHairpin",t:"hat"},
+  1249988630:{n:"CharSkyKid_Prop_SnowmanBeard",i:"UiOutfitPropSnowmanBeard",t:"prop"},
+  1254605514:{n:"CharSkyKid_Wing_SunlightTowelYellow",i:"UiOutfitCapeSunlightTowelYellow",t:"wing"},
+  1255087004:{n:"CharSkyKid_Prop_StoneDiningTableSquare",i:"UiOutfitPropStoneDiningTableSquare",t:"prop"},
+  1258099692:{n:"CharSkyKid_Hat_Design01Brush",i:"UiOutfitHatDesign01",t:"hat"},
+  1259482652:{n:"CharSkyKid_Prop_StoneKitchenDrawersIceNe",i:"UiOutfitPropStoneKitchenDrawers",t:"prop"},
+  1268605695:{n:"CharSkyKid_Wing_Cobweb",i:"UiOutfitCapeCobweb",t:"wing"},
+  1271596580:{n:"CharSkyKid_Neck_AP11Pendant",i:"UiOutfitPendantAP11",t:"neck"},
+  1274410097:{n:"CharSkyKid_Neck_WinterScarf_01",i:"UiOutfitNeckWinterScarf",t:"neck"},
+  1274426890:{n:"NPC_AP24TopHat",i:"",t:"body"},
+  1279207725:{n:"CharSkyKid_Prop_MischiefTable",i:"UiOutfitPropMischiefChair",t:"prop"},
+  1281080148:{n:"CharSkyKid_Prop_StoneWallPotRack",i:"UiOutfitPropStoneWallPotRack",t:"prop"},
+  1283702485:{n:"CharSkyKid_Body_AP30WaistCoat",i:"UiOutfitBodyAP30WaistCoat",t:"body"},
+  1285002304:{n:"CharSkyKid_Mask_ElderSunsetA_02",i:"UiOutfitMaskElderSunsetA2",t:"face"},
+  1292019970:{n:"CharSkyKid_Hair_AP08ShortDreads_01",i:"UiOutfitHairAP08ShortDreads",t:"hair"},
+  1294488465:{n:"CharSkyKid_Prop_BalloonRed",i:"UiOutfitPropBalloonRed",t:"prop"},
+  1299699518:{n:"CharSkyKid_Body_AP27Caretaker",i:"UiOutfitBodyAP27Caretaker",t:"body"},
+  1304488902:{n:"CharSkyKid_Mask_APDefault",i:"UiOutfitMaskAP05Default",t:"mask"},
+  1305777522:{n:"CharSkyKid_Mask_AP16Earth",i:"UiOutfitMaskAP16Earth",t:"mask"},
+  1312732709:{n:"CharSkyKid_Face_PersonalityFLove",i:"UiOutfitFacePersonalityFLove",t:"face"},
+  1314404890:{n:"CharSkyKid_Prop_CeilingYellow",i:"UiOutfitPropCeilingYellow",t:"prop"},
+  1315608939:{n:"CharSkyNPC_Body_RobedLadyRig",i:"",t:"body"},
+  1316031635:{n:"CharSkyKid_Prop_AP24Portrait",i:"UiOutfitPropAP24Portrait",t:"prop"},
+  1318519644:{n:"CharSkyKid_Prop_AP27Shield",i:"UiOutfitPropAP27Shield",t:"prop"},
+  1319283910:{n:"CharSkyKid_Prop_TreasurePirateBed",i:"UiOutfitPropTreasurePirateBed",t:"prop"},
+  1323093800:{n:"NPC_MusicianBody",i:"",t:"body"},
+  1324678683:{n:"CharSkyKid_Wing_None",i:"UiOutfitCapeNone",t:"wing"},
+  1325554033:{n:"CharSkyNPC_Body_MoonlightDress",i:"",t:"body"},
+  1326990699:{n:"CharSkyKid_Body_AP30PuffyDress",i:"UiOutfitBodyAP30PuffyDress",t:"body"},
+  1329825593:{n:"CharSkyKid_Horn_SunflowerHat",i:"UiOutfitHornSunflowerHat",t:"hat"},
+  1330072768:{n:"CharSkyKid_Prop_StoneSofaSide",i:"UiOutfitPropStoneSofaSide",t:"prop"},
+  1333301937:{n:"CharSkyKid_Feet_TriumphIceSkates",i:"UiOutfitFeetTriumphIceSkates",t:"feet"},
+  1333659676:{n:"CharSkyKid_Hair_Greek",i:"UiOutfitHairGreek",t:"hair"},
+  1335924637:{n:"CharSkyKid_Prop_StoneDesk",i:"UiOutfitPropStoneDesk",t:"prop"},
+  1336357503:{n:"CharSkyKid_Hat_StackedHat",i:"UiOutfitHatStackedHat",t:"hat"},
+  1340942800:{n:"CharSkyKid_Body_AP22Designer",i:"UiOutfitBodyAP22Designer",t:"body"},
+  1342989690:{n:"CharSkyKid_Prop_BigMantaPlush",i:"UiOutfitPropAP17Manta",t:"prop"},
+  1344768504:{n:"CharSkyKid_Prop_AP27Poster",i:"UiOutfitPropAP27Poster",t:"prop"},
+  1349345394:{n:"CharSkyNPC_Prop_ButterflyNet",i:"",t:"prop"},
+  1353453524:{n:"CharSkyKid_Hair_TriumphSwept",i:"UiOutfitHairTriumphSwept",t:"hair"},
+  1356773082:{n:"CharSkyKid_Hat_AP29SunHat",i:"UiOutfitHatAP29SunHat",t:"hat"},
+  1358123056:{n:"CharSkyKid_Wing_AP29LightStrands",i:"UiOutfitCapeAP29LightStrands",t:"wing"},
+  1365752287:{n:"CharSkyKid_Prop_LilyUmbrella",i:"UiOutfitPropLilyUmbrella",t:"prop"},
+  1380982476:{n:"CharSkyKid_Hair_AP29LongHood",i:"UiOutfitHairAP29LongHood",t:"hair"},
+  1387420248:{n:"CharSkyKid_Neck_AP28Pendant",i:"UiOutfitPendantAP28",t:"neck"},
+  1394323104:{n:"CharSkyKid_Body_AP07CargoPants_01",i:"UiOutfitBodyAP07CargoPants",t:"body"},
+  1395019618:{n:"CharSkyKid_Wing_AP20Rhythm",i:"UiOutfitCapeAP20Rhythm",t:"wing"},
+  1396819174:{n:"CharSkyKid_Prop_AP27CrabFigurine",i:"UiOutfitPropAP27CrabFigurine",t:"prop"},
+  1401690627:{n:"CharSkyKid_Feet_AP09UniformBoots",i:"UiOutfitFeetAP09UniformBoots",t:"feet"},
+  1407984050:{n:"CharSkyKid_Horn_NatureFins",i:"UiOutfitHornNatureFins",t:"horn"},
+  1415190429:{n:"CharSkyKid_Hair_TwoTails",i:"UiOutfitHairTwoTails",t:"hair"},
+  1415291630:{n:"CharSkyKid_Prop_TriumphPodium",i:"UiOutfitPropTriumphPodium",t:"prop"},
+  1417208065:{n:"CharSkyKid_Horn_StarSunglasses",i:"UiOutfitHornStarSunglasses",t:"face"},
+  1418306778:{n:"CharSkyKid_Mask_RainbowDark",i:"UiOutfitMaskRainbowDark",t:"mask"},
+  1423557106:{n:"CharSkyKid_Mask_Ocean",i:"UiOutfitMaskOcean",t:"mask"},
+  1428342959:{n:"CharSkyKid_Wing_ClassicTwo_Black",i:"UiOutfitCapeTrim",t:"wing"},
+  1432050083:{n:"CharSkyKid_Prop_AP31PaintingStarry",i:"UiOutfitPropAP31PaintingStarry",t:"prop"},
+  1433045050:{n:"CharSkyKid_Wing_Xmas",i:"UiOutfitCapeSanta",t:"wing"},
+  1448801278:{n:"CharSkyKid_Hat_Pizzahut",i:"UiOutfitHatPizzahut",t:"hat"},
+  1453662570:{n:"CharSkyKid_Mask_AP06WizardBeard",i:"UiOutfitMaskAP06WizardBeard",t:"mask"},
+  1455441344:{n:"CharSkyKid_Horn_MoonEarring",i:"UiOutfitHornMoonEarring",t:"horn"},
+  1455986951:{n:"CharSkyKid_Prop_CurtainDoorYellow",i:"UiOutfitPropCurtainDoorYellow",t:"prop"},
+  1456440257:{n:"CharSkyKid_Prop_SnowmanYeti",i:"UiOutfitHornAP09Yeti",t:"prop"},
+  1458373057:{n:"CharSkyKid_Hair_APJuggler_01",i:"UiOutfitHairAP05Juggler",t:"hair"},
+  1459210234:{n:"CharSkyKid_Prop_AP24Harmonica",i:"UiOutfitPropAP24Harmonica",t:"prop"},
+  1462163205:{n:"CharSkyKid_Wing_Rainbow_01",i:"UiOutfitCapeRainbow",t:"wing"},
+  1462865130:{n:"CharSkyKid_Hat_PersonalityPuppyEars",i:"UiOutfitHatPersonalityPuppyEars",t:"hat"},
+  1464537338:{n:"CharSkyKid_Hair_AP20MaypoleNoRibbons",i:"UiOutfitHairAP20MaypoleNoRibbons",t:"hair"},
+  1464666850:{n:"CharSkyKid_Wing_AP31SheerShawl",i:"UiOutfitCapeAP31SheerShawl",t:"wing"},
+  1464727579:{n:"CharSkyKid_Mask_AP06VeilB",i:"UiOutfitMaskAP06VeilB",t:"mask"},
+  1467885156:{n:"NPC_AP31VictorianDressBrown",i:"UiWip",t:"body"},
+  1469117611:{n:"CharSkyKid_Prop_StoneWallSconce",i:"UiOutfitPropStoneWallSconce",t:"prop"},
+  1469931494:{n:"CharSkyKid_Hair_AP06WizardHair_01",i:"UiOutfitHairAP06WizardHair",t:"hair"},
+  1470462579:{n:"CharSkyKid_Hat_None",i:"UiOutfitNone",t:"hat"},
+  1472657881:{n:"CharSkyKid_Hair_Buzz",i:"UiOutfitHairBuzz",t:"hair"},
+  1474644064:{n:"CharSkyKid_Body_AP14DancerSkirt_01",i:"UiOutfitBodyAP14DancerSkirt",t:"body"},
+  1480625729:{n:"CharSkyKid_Prop_BeachChairCloth",i:"UiOutfitPropBeachChairCloth",t:"prop"},
+  1481505198:{n:"CharSkyKid_Mask_AP06VeilA",i:"UiOutfitMaskAP06VeilA",t:"mask"},
+  1490938927:{n:"CharSkyKid_Hat_AP24ClassicEars",i:"UiOutfitHatAP24ClassicEars",t:"hat"},
+  1491730970:{n:"CharSkyKid_Hat_MischiefCatEars",i:"UiOutfitHatMischiefCatEars",t:"hat"},
+  1492361361:{n:"CharSkyKid_Prop_AP15DarkHorn_01",i:"UiOutfitPropAP15DarkHorn",t:"prop"},
+  1499641684:{n:"CharSkyKid_Hat_AwardShowHat_07",i:"UiOutfitHatAwardShowHat",t:"hat"},
+  1502325329:{n:"CharSkyKid_Wing_AP14TatteredScarf_01",i:"UiOutfitCapeAP14TatteredScarf",t:"wing"},
+  1502671700:{n:"CharSkyKid_Body_Museum",i:"UiMenuSpellVoid",t:"body"},
+  1505448625:{n:"CharSkyKid_Face_PersonalityPurpleGlasses",i:"UiOutfitFacePersonalityPurpleGlasses",t:"face"},
+  1506189699:{n:"CharSkyKid_Body_KFCGrandpa",i:"UiOutfitBodyKFCGrandpa",t:"body"},
+  1508808346:{n:"CharSkyKid_Tail_MischiefCat",i:"UiOutfitTailMischiefCat",t:"neck"},
+  1511211735:{n:"CharSkyKid_Prop_RugSmallHalfCircle",i:"UiOutfitPropRugSmallHalfCircle",t:"prop"},
+  1516488095:{n:"CharSkyKid_Wing_AP03Petal_01",i:"UiOutfitCapeAP03Petal",t:"wing"},
+  1519286664:{n:"CharSkyKid_Hat_BirthdayHat_06",i:"UiOutfitHornBirthdayHat06",t:"hat"},
+  1520401291:{n:"CharSkyKid_Prop_AP24Chandelier",i:"UiOutfitPropAP24Chandelier",t:"prop"},
+  1522004767:{n:"CharSkyKid_Prop_Microphone",i:"UiOutfitPropAP16Microphone",t:"prop"},
+  1524008359:{n:"CharSkyKid_Hair_AP28MantaWhisperer",i:"UiOutfitHairAP28MantaWhisperer",t:"hair"},
+  1527229968:{n:"CharSkyKid_Prop_RugMediumCircle",i:"UiOutfitPropRugMediumCircle",t:"prop"},
+  1528576593:{n:"CharSkyKid_Wing_YetiFur",i:"UiOutfitCapeDOW22YetiFur",t:"wing"},
+  1532093990:{n:"CharSkyKid_Feet_None",i:"UiOutfitNone",t:"feet"},
+  1532633237:{n:"CharSkyKid_Wing_ColorShawl",i:"UiOutfitCapeColorShawl",t:"wing"},
+  1535462337:{n:"CharSkyKid_Tail_AP27ManateeTail",i:"UiOutfitTailAP27ManateeTail",t:"neck"},
+  1536064283:{n:"CharSkyKid_Hat_BirthdayHat_07",i:"UiOutfitHatBirthdayHat07",t:"hat"},
+  1539087887:{n:"CharSkyKid_Neck_AP07BowTie",i:"UiOutfitNeckAP07BowTie",t:"neck"},
+  1542335746:{n:"NPC_AP24Triangle",i:"",t:"body"},
+  1544370636:{n:"CharSkyKid_Prop_ColorKiteTunaKing",i:"UiOutfitPropColorKiteTunaKing",t:"prop"},
+  1547187937:{n:"CharSkyKid_Hair_QixiTwoBraid",i:"UiOutfitHairQixiTwoBraid",t:"hair"},
+  1553660885:{n:"CharSkyKid_Wing_Flow",i:"UiOutfitCapeFlow",t:"wing"},
+  1556320811:{n:"CharSkyKid_Body_AP16BlueSeed",i:"UiOutfitBodyAP16BlueSeed",t:"body"},
+  1557042466:{n:"CharSkyKid_Hair_AP11LongWavy_01",i:"UiOutfitHairAP11LongWavy",t:"hair"},
+  1557278257:{n:"CharSkyKid_Prop_RugMediumDiamonds",i:"UiOutfitPropRugMediumDiamonds",t:"prop"},
+  1557749105:{n:"CharSkyKid_Neck_AP17Scarf",i:"UiOutfitNeckAP17Scarf",t:"neck"},
+  1561206052:{n:"CharSkyKid_Prop_AnniversaryTrophyS_Generic",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  1561380173:{n:"CharSkyKid_Neck_WinterScarfBlue",i:"UiOutfitNeckWinterScarfBlue",t:"neck"},
+  1566166073:{n:"CharSkyKid_Prop_AP31PaintingPortrait",i:"UiOutfitPropAP31PaintingPortrait",t:"prop"},
+  1566446132:{n:"CharSkyKid_Prop_HangingLights",i:"UiWip",t:"prop"},
+  1570724646:{n:"CharSkyKid_Body_AP18DarkRobe",i:"UiOutfitBodyAP18DarkRobe",t:"body"},
+  1571192422:{n:"CharSkyKid_Prop_Wrench",i:"UiWip",t:"prop"},
+  1572254977:{n:"CharSkyKid_Wing_ClassicTwo_Default",i:"UiOutfitCapeTrim",t:"wing"},
+  1572568701:{n:"CharSkyKid_Hair_PonytailShaggy",i:"UiWip",t:"hair"},
+  1572741128:{n:"CharSkyKid_Wing_AP17UniformCloak",i:"UiOutfitCapeAP17UniformCloak",t:"wing"},
+  1586765002:{n:"CharSkyKid_Mask_SunlightSnorkel",i:"UiOutfitMaskSunlightSnorkel",t:"mask"},
+  1589470987:{n:"CharSkyKid_Wing_ClassicTwo_Red",i:"UiOutfitCapeTrim",t:"wing"},
+  1593516145:{n:"CharSkyNPC_Body_YoungFemaleRig",i:"",t:"body"},
+  1599550012:{n:"CharSkyKid_Body_AP11Ancestor_01",i:"UiOutfitBodyAP11Ancestor",t:"body"},
+  1600525874:{n:"CharSkyKid_Mask_ElderDawn",i:"UiOutfitMaskElderDawn",t:"face"},
+  1607574529:{n:"CharSkyKid_Wing_MageCloak",i:"UiOutfitCapeMageCloak",t:"wing"},
+  1608794967:{n:"CharSkyKid_Hair_AP19DoubleBraidBack",i:"UiOutfitHairAP19DoubleBraidBack",t:"hair"},
+  1609195382:{n:"CharSkyKid_Body_AP24Bell",i:"UiOutfitBodyAP24Bell",t:"body"},
+  1611389272:{n:"CharSkyKid_Wing_ClassicOne_Teal",i:"UiOutfitCape",t:"wing"},
+  1614627079:{n:"CharSkyKid_Prop_AP22WallSpiceRack",i:"UiOutfitPropAP22WallSpiceRack",t:"prop"},
+  1614955514:{n:"CharSkyKid_Mask_RedFace",i:"UiOutfitMaskRedFace",t:"mask"},
+  1616682074:{n:"CharSkyKid_Feet_SunlightSandals",i:"UiOutfitFeetSunlightSandals",t:"feet"},
+  1619908199:{n:"CharSkyKid_Wing_WerewolfWitch",i:"UiOutfitCapeWerewolfWitch",t:"wing"},
+  1620195144:{n:"CharSkyKid_Face_AP28AntlerHelm",i:"UiOutfitFaceAP28AntlerHelm",t:"face"},
+  1621771123:{n:"CharSkyKid_Prop_SkyArtBook02_Closed",i:"UiOutfitPropSkyArtBook",t:"prop"},
+  1623048596:{n:"CharSkyKid_Prop_PicnicBlanket",i:"UiOutfitPropPicnicBlanket",t:"prop"},
+  1624438401:{n:"CharSkyNPC_Body_AP16GreenCure",i:"",t:"body"},
+  1627709855:{n:"CharSkyKid_Mask_YetiGoggles",i:"UiOutfitMaskDOW22YetiGoggles",t:"face"},
+  1631935520:{n:"CharSkyKid_Hair_AP11Crown_01",i:"UiOutfitHairAP11Crown",t:"hair"},
+  1632197469:{n:"CharSkyKid_Wing_Raven",i:"UiOutfitCapeRaven",t:"wing"},
+  1632614382:{n:"CharSkyKid_Wing_AP07Manta_01",i:"UiOutfitCapeAP07Manta",t:"wing"},
+  1634149594:{n:"CharSkyKid_Prop_AP31PaintingWindmill",i:"UiOutfitPropAP31PaintingWindmill",t:"prop"},
+  1634205150:{n:"NPC_AP24Classic",i:"",t:"body"},
+  1636174276:{n:"CharSkyKid_Hair_AP03Samurai_01",i:"UiOutfitHairAP03Samurai",t:"hair"},
+  1637433722:{n:"CharSkyKid_Mask_AP23Seahorse",i:"UiOutfitMaskAP23Seahorse",t:"mask"},
+  1638144370:{n:"CharSkyKid_Prop_Ocarina_01",i:"UiOutfitPropOcarina",t:"prop"},
+  1642254357:{n:"CharSkyKid_Prop_TriumphHangingFlags",i:"UiWip",t:"prop"},
+  1644550510:{n:"CharSkyKid_Hair_ColorHeadband",i:"UiOutfitHairColorHeadband",t:"hair"},
+  1646809829:{n:"NPC_AP27Caretaker",i:"",t:"body"},
+  1647992111:{n:"CharSkyKid_Wing_MischiefGoth",i:"UiOutfitCapeMischiefGoth",t:"wing"},
+  1661108877:{n:"CharSkyKid_Prop_AP10Hoop_01",i:"UiOutfitPropAP10Hoop",t:"prop"},
+  1663911379:{n:"CharSkyKid_Prop_MischiefWeb",i:"UiOutfitPropSpiderWeb",t:"prop"},
+  1671013067:{n:"CharSkyKid_Hat_AP24TriangleHat",i:"UiOutfitHatAP24TriangleHat",t:"hat"},
+  1676224199:{n:"CharSkyKid_Wing_ClassicOne_Ancestor",i:"UiOutfitCape",t:"wing"},
+  1676525521:{n:"CharSkyKid_Prop_SnowBallMittens",i:"UiOutfitPropSnowBallMittens",t:"prop"},
+  1677355248:{n:"CharSkyKid_Hair_AP12RuffledShort_01",i:"UiOutfitHairAP12RuffledShort",t:"hair"},
+  1679409076:{n:"CharSkyKid_Hair_AP30HighPonytail",i:"UiOutfitHairAP30HighPonytail",t:"hair"},
+  1685782319:{n:"CharSkyKid_Wing_AP11Tattered_01",i:"UiOutfitCapeAP11Tattered",t:"wing"},
+  1685967592:{n:"CharSkyKid_Hair_AP17Genius",i:"UiOutfitHairAP17Genius",t:"hair"},
+  1689650369:{n:"CharSkyKid_Body_AP12YellowTunic_01",i:"UiOutfitBodyAP12YellowTunic",t:"body"},
+  1690003492:{n:"CharSkyKid_Prop_AP24Umbrella",i:"UiOutfitPropAP24Umbrella",t:"prop"},
+  1691107894:{n:"CharSkyKid_Wing_AnnivTuxedo",i:"UiOutfitCapeAnnivTuxedo",t:"wing"},
+  1699034072:{n:"CharSkyKid_Body_AP29ShortJacket",i:"UiOutfitBodyAP29ShortJacket",t:"body"},
+  1701939759:{n:"CharSkyKid_Prop_RibbonHourglass",i:"UiOutfitPropRibbonHourglass",t:"prop"},
+  1704083768:{n:"CharSkyKid_Hair_AP31Starry",i:"UiOutfitHairAP31Starry",t:"hair"},
+  1707773613:{n:"CharSkyKid_Wing_AP17InjuredSoldier",i:"UiOutfitCapeAP17InjuredSoldier",t:"wing"},
+  1709375144:{n:"CharSkyKid_Hair_AP19HeadTattoo",i:"UiOutfitHairAP19HeadTattoo",t:"hair"},
+  1713655968:{n:"CharSkyKid_Prop_MuralEarth",i:"UiMenuSpellEarth",t:"prop"},
+  1715802669:{n:"CharSkyNPC_Prop_Horn",i:"",t:"prop"},
+  1717256363:{n:"CharSkyKid_Neck_Crab",i:"UiOutfitNeckCrab",t:"neck"},
+  1724896208:{n:"CharSkyKid_Horn_SunnyEarring",i:"UiOutfitHornSunnyEarring",t:"horn"},
+  1725054932:{n:"CharSkyKid_Prop_HeartFirework",i:"UiOutfitPropDOL23HeartFireworks",t:"prop"},
+  1731259960:{n:"CharSkyKid_Mask_AP27FluffyBeard",i:"UiOutfitMaskAP27FluffyBeard",t:"mask"},
+  1734511916:{n:"CharSkyKid_Hair_AP14HeadWrap_01",i:"UiOutfitHairAP14HeadWrap",t:"hair"},
+  1740328786:{n:"CharSkyKid_Neck_AP30RuffledCollar",i:"UiOutfitNeckAP30RuffledCollar",t:"neck"},
+  1740444614:{n:"CharSkyKid_Wing_AP04Elder_01",i:"UiOutfitCapeAP04Elder",t:"wing"},
+  1740771042:{n:"CharSkyKid_Hair_None",i:"UiOutfitHairNone",t:"hair"},
+  1742830864:{n:"CharSkyKid_Prop_FortuneUmbrella",i:"UiOutfitPropDOF23Umbrella",t:"prop"},
+  1744347437:{n:"CharSkyKid_Hat_AP31BlueFur",i:"UiOutfitHatAP31BlueFur",t:"hat"},
+  1747536341:{n:"CharSkyKid_Hair_BackLong",i:"UiOutfitHairBackLong",t:"hair"},
+  1748930676:{n:"CharSkyKid_Prop_AP10Pillow_01",i:"UiOutfitPropAP10Pillow",t:"prop"},
+  1750300383:{n:"CharSkyKid_Hat_AP30SmallHat",i:"UiOutfitHatAP30SmallHat",t:"hat"},
+  1769778398:{n:"CharSkyKid_Face_AP26BlueWings",i:"UiOutfitFaceAP26BlueWings",t:"face"},
+  1771957565:{n:"CharSkyKid_Hair_AP21FancyUpdo",i:"UiOutfitHairAP21FancyUpdo",t:"hair"},
+  1775293343:{n:"CharSkyKid_Prop_AP30ChallengeBouncePad",i:"UiOutfitPropAP30ChallengeBouncePad",t:"prop"},
+  1779588853:{n:"CharSkyKid_Hair_Mohawk",i:"UiOutfitHairMohawk",t:"hair"},
+  1783289476:{n:"CharSkyKid_Wing_AP13LeatherScales_01",i:"UiOutfitCapeAP13LeatherScales",t:"wing"},
+  1786772661:{n:"CharSkyKid_Mask_FortuneRabbit",i:"UiOutfitMaskDOF23Rabbit",t:"mask"},
+  1790995566:{n:"CharSkyKid_Prop_AP27PlantVine",i:"UiOutfitPropAP27PlantVine",t:"prop"},
+  1792023002:{n:"CharSkyKid_Prop_SnowmanHead",i:"UiOutfitPropSnowmanHead",t:"prop"},
+  1792897832:{n:"CharSkyKid_Prop_NatureSculptureC",i:"UiOutfitPropNatureSculptureC",t:"prop"},
+  1792913618:{n:"CharSkyKid_Prop_SunflowerLamp",i:"UiOutfitPropSunflowerLamp",t:"prop"},
+  1793801900:{n:"CharSkyKid_Prop_AP05Brazier_01",i:"UiOutfitPropAP05Brazier",t:"prop"},
+  1794435961:{n:"CharSkyKid_Hair_Elf_01",i:"UiOutfitHairElf",t:"hair"},
+  1794721661:{n:"NPC_KidLongPantsBody",i:"",t:"body"},
+  1796000040:{n:"CharSkyKid_Body_AP07Jumpsuits_01",i:"UiOutfitBodyAP07Jumpsuits",t:"body"},
+  1796823004:{n:"CharSkyKid_Prop_AP23Vase",i:"UiOutfitPropAP23Vase",t:"prop"},
+  1796917420:{n:"CharSkyNPC_Body_AP11PrinceSpirit",i:"",t:"body"},
+  1799721195:{n:"CharSkyKid_Mask_AP21Crescent",i:"UiOutfitMaskAP21Crescent",t:"mask"},
+  1800739927:{n:"CharSkyKid_Prop_SunflowerWreath",i:"UiOutfitPropSunflowerWreath",t:"prop"},
+  1803698272:{n:"CharSkyKid_Mask_AP08Bat",i:"UiOutfitMaskAP08Bat",t:"mask"},
+  1804120909:{n:"CharSkyKid_Mask_AP09Phoenix_01",i:"UiOutfitMaskAP09Phoenix",t:"mask"},
+  1804954203:{n:"CharSkyKid_Body_SunlightWetsuit",i:"UiOutfitBodySunlightWetsuit",t:"body"},
+  1808071775:{n:"CharSkyKid_Horn_FlowerPoppy_02",i:"UiOutfitHornFlowerPoppy",t:"hat"},
+  1809675451:{n:"CharSkyKid_Prop_NatureSculptureB",i:"UiOutfitPropNatureSculptureB",t:"prop"},
+  1809713977:{n:"CharSkyKid_Hair_AP22Pigtail",i:"UiOutfitHairAP22Pigtail",t:"hair"},
+  1816940630:{n:"CharSkyKid_Prop_NatureFlag",i:"UiOutfitPropNatureFlag",t:"prop"},
+  1817547844:{n:"CharSkyKid_Prop_LeafFan",i:"UiOutfitPropBoatRaceLeafFan",t:"prop"},
+  1818899794:{n:"CharSkyKid_Prop_AP27Spear",i:"UiOutfitPropAP27Spear",t:"prop"},
+  1824849394:{n:"CharSkyKid_Horn_FlowerPoppy_01",i:"UiOutfitHornFlowerPoppy",t:"hat"},
+  1826453070:{n:"CharSkyKid_Prop_NatureSculptureA",i:"UiOutfitPropNatureSculptureA",t:"prop"},
+  1828965424:{n:"CharSkyKid_Hat_PixieCap",i:"UiOutfitHatPixieCap",t:"hat"},
+  1833695876:{n:"CharSkyKid_Hair_AP24Onion",i:"UiOutfitHairAP24Onion",t:"hair"},
+  1837221355:{n:"CharSkyNPC_Body_FatLaborDress",i:"",t:"body"},
+  1837529177:{n:"CharSkyKid_Mask_APMerchant_01",i:"UiOutfitMaskAP05Merchant",t:"mask"},
+  1840544846:{n:"CharSkyKid_Body_DarkRainbow",i:"UiOutfitBodyDarkRainbow",t:"body"},
+  1841716599:{n:"CharSkyKid_Mask_AP08Turtle",i:"UiOutfitMaskAP08Turtle",t:"mask"},
+  1847959152:{n:"CharSkyKid_Prop_TwinRibbonPoster",i:"UiOutfitPropTwinRibbonPoster",t:"prop"},
+  1851222343:{n:"NPC_AP26Royal",i:"",t:"body"},
+  1854693120:{n:"CharSkyKid_Hair_WinterHat_01",i:"UiOutfitHairWinterHat",t:"hair"},
+  1859482246:{n:"CharSkyKid_Prop_AP25ClothDivider",i:"UiOutfitPropAP25ClothDivider",t:"prop"},
+  1859574381:{n:"CharSkyKid_Hair_AP04Ribbon_01",i:"UiOutfitHairAP04Ribbon",t:"hair"},
+  1859928985:{n:"CharSkyKid_Prop_AP17Kettle",i:"UiOutfitPropAP17Kettle",t:"prop"},
+  1860934851:{n:"CharSkyKid_Mask_ColorSleek",i:"UiOutfitMaskColorSleek",t:"mask"},
+  1860979128:{n:"NPC_CivilianFemaleShoulder",i:"",t:"wing"},
+  1861676609:{n:"CharSkyKid_Hair_AP10LongBangs_01",i:"UiOutfitHairAP10LongBangs",t:"hair"},
+  1861774843:{n:"CharSkyKid_Neck_AP17Sash",i:"UiOutfitNeckAP17Sash",t:"neck"},
+  1863271729:{n:"CharSkyKid_Prop_CloudMusicHomeListening",i:"UiOutfitPropCloudMusicHomeListening",t:"prop"},
+  1866040330:{n:"CharSkyKid_Prop_StoneSofaSideIceNe",i:"UiOutfitPropStoneSofaSide",t:"prop"},
+  1866875264:{n:"CharSkyKid_Prop_FlowerArch",i:"UiOutfitPropDOL23FlowerArch",t:"prop"},
+  1867773122:{n:"CharSkyKid_Wing_AP15Jellyfish_01",i:"UiOutfitCapeAP15Jellyfish",t:"wing"},
+  1867952185:{n:"NPC_AP27Herder",i:"",t:"body"},
+  1870200002:{n:"CharSkyKid_Prop_LotusBathtub",i:"UiOutfitPropLotusBathtub",t:"prop"},
+  1873180512:{n:"CharSkyKid_Mask_AP18Boar",i:"UiOutfitMaskAP18Boar",t:"mask"},
+  1874807599:{n:"CharSkyKid_Prop_TableGold",i:"UiOutfitPropTableGold",t:"prop"},
+  1877873726:{n:"CharSkyKid_Prop_PuzzleKey",i:"UiOutfitPropPuzzleKey",t:"prop"},
+  1881845530:{n:"CharSkyKid_Hair_AP06BunRound_01",i:"UiOutfitHairAP06BunRound",t:"hair"},
+  1884179272:{n:"CharSkyKid_Mask_AP03D",i:"UiOutfitMaskAP03MaskD",t:"mask"},
+  1884335548:{n:"CharSkyKid_Hair_AP25BluePaint",i:"UiOutfitHairAP25BluePaint",t:"hair"},
+  1885187190:{n:"CharSkyKid_Neck_AP07BowTie_02",i:"UiOutfitNeckAP07BowTie_02",t:"neck"},
+  1887022437:{n:"CharSkyKid_Body_Perfect",i:"UiOutfitBodyClassicPants",t:"body"},
+  1888254859:{n:"CharSkyKid_Wing_AP21SilkSash",i:"UiOutfitCapeAP21SilkSash",t:"wing"},
+  1889256860:{n:"CharSkyKid_Prop_Piano",i:"UiOutfitPropPiano",t:"prop"},
+  1889575970:{n:"CharSkyKid_Prop_SkykidPlushie",i:"UiOutfitPropSkykidPlushie",t:"prop"},
+  1891246567:{n:"CharSkyKid_Wing_AP17TiedShawl",i:"UiOutfitCapeAP17TiedShawl",t:"wing"},
+  1893595978:{n:"CharSkyNPC_Prop_Clipboard",i:"",t:"prop"},
+  1897925656:{n:"CharSkyKid_Prop_PuzzleBox",i:"UiOutfitPropPuzzleBox",t:"prop"},
+  1900956891:{n:"CharSkyKid_Mask_AP03E",i:"UiOutfitMaskAP03MaskE",t:"mask"},
+  1905437419:{n:"CharSkyKid_Feet_AP20RobeSandals",i:"UiOutfitFeetAP20RobeSandals",t:"feet"},
+  1909194311:{n:"CharSkyKid_Prop_MischiefTree",i:"UiOutfitPropTreeArch",t:"prop"},
+  1913737176:{n:"NPC_AP23CellistDress",i:"",t:"body"},
+  1914487244:{n:"CharSkyKid_Neck_Qixi",i:"UiOutfitNeckQixi",t:"neck"},
+  1917305945:{n:"CharSkyKid_Mask_AP10MaskC_01",i:"UiOutfitMaskAP10MaskC",t:"mask"},
+  1917734510:{n:"CharSkyKid_Mask_AP03F",i:"UiOutfitMaskAP03MaskF",t:"mask"},
+  1920507960:{n:"CharSkyKid_Feet_RainbowDarkLoafers",i:"UiOutfitFeetRainbowDarkLoafers",t:"feet"},
+  1924654939:{n:"CharSkyKid_Feet_GothBoots",i:"UiOutfitFeetGothBoots",t:"feet"},
+  1928253710:{n:"CharSkyKid_Wing_FortuneSnake",i:"UiOutfitCapeFortuneSnake",t:"wing"},
+  1929978494:{n:"CharSkyKid_Mask_ElderNight",i:"UiOutfitMaskElderNight",t:"face"},
+  1931354705:{n:"CharSkyKid_Prop_SnowGlobe",i:"UiOutfitPropSnowGlobe",t:"prop"},
+  1934512129:{n:"CharSkyKid_Mask_AP03G",i:"UiOutfitMaskAP03MaskG",t:"mask"},
+  1941159163:{n:"CharSkyKid_Hair_Xmas",i:"UiOutfitHairSantaHat",t:"hair"},
+  1941670246:{n:"CharSkyKid_Horn_DragonEarring",i:"UiOutfitHornDragonEarring",t:"horn"},
+  1942110914:{n:"NPC_AP31WorkerDressGray",i:"UiWip",t:"body"},
+  1942866709:{n:"CharSkyKid_Mask_AP27ManateeMask",i:"UiOutfitMaskAP27ManateeMask",t:"mask"},
+  1943608572:{n:"CharSkyKid_Body_OceanWaves",i:"UiOutfitBodyOceanWaves",t:"body"},
+  1947648133:{n:"NPC_AP25BigPants",i:"",t:"body"},
+  1953498523:{n:"CharSkyKid_Horn_HeartBeret",i:"UiOutfitHornHeartBeret",t:"hat"},
+  1957181695:{n:"CharSkyKid_Body_FashionJeans",i:"UiOutfitBodyFashionJeans",t:"body"},
+  1957362244:{n:"CharSkyKid_Hair_PonytailShort",i:"UiOutfitHairPonytailShort",t:"hair"},
+  1960678833:{n:"CharSkyKid_Hair_TwoBallsCurly",i:"UiOutfitHairTwoBallsCurly",t:"hair"},
+  1962184054:{n:"CharSkyKid_Neck_AP04Pendant",i:"UiOutfitPendantAP04",t:"neck"},
+  1963462002:{n:"CharSkyKid_Prop_StoneKitchenOven",i:"UiOutfitPropStoneKitchenOven",t:"prop"},
+  1966947567:{n:"CharSkyKid_Hair_PunkTall",i:"UiOutfitHairPunkTall",t:"hair"},
+  1967941939:{n:"CharSkyKid_Hair_Witch",i:"UiOutfitHairWitch",t:"hair"},
+  1968067367:{n:"CharSkyKid_Mask_AP03A",i:"UiOutfitMaskAP03MaskA",t:"mask"},
+  1969205567:{n:"CharSkyKid_Hair_RainbowHat_01",i:"UiOutfitHairRainbowHat",t:"hair"},
+  1973407668:{n:"CharSkyKid_Wing_AP11GreenCoat_01",i:"UiOutfitCapeAP11GreenCoat",t:"wing"},
+  1975317361:{n:"CharSkyKid_Mask_AP08Wolf",i:"UiOutfitMaskAP08Wolf",t:"mask"},
+  1976308516:{n:"CharSkyKid_Prop_PastryTeaTable",i:"UiOutfitPropPastryTeaTable",t:"prop"},
+  1976641388:{n:"CharSkyKid_Neck_AP19Pendant",i:"UiOutfitPendantAP19",t:"neck"},
+  1984844986:{n:"CharSkyKid_Mask_AP03B",i:"UiOutfitMaskAP03MaskB",t:"mask"},
+  1986529378:{n:"CharSkyKid_Horn_Laurel",i:"UiOutfitHornLaurel",t:"hat"},
+  1991853726:{n:"NPC_SkinnyIntellectualShawlDn",i:"",t:"body"},
+  1994487329:{n:"CharSkyKid_Prop_AP10Hammock_01",i:"UiOutfitPropAP10Hammock",t:"prop"},
+  1994876029:{n:"CharSkyKid_Mask_AP18Monkey",i:"UiOutfitMaskAP18Monkey",t:"mask"},
+  1996382026:{n:"CharSkyKid_Body_AP13Tunic_01",i:"UiOutfitBodyAP13Tunic",t:"body"},
+  1998802711:{n:"CharSkyKid_Mask_KFCGrandpa",i:"UiOutfitMaskKFCGrandpa",t:"mask"},
+  2001622605:{n:"CharSkyKid_Mask_AP03C",i:"UiOutfitMaskAP03MaskC",t:"mask"},
+  2003040587:{n:"CharSkyKid_Prop_Drum",i:"UiOutfitPropDrum",t:"prop"},
+  2008076802:{n:"CharSkyKid_Wing_KFCGrandpa",i:"UiOutfitCapeKFCGrandpa",t:"wing"},
+  2011409159:{n:"NPC_AP29ShortJacket",i:"",t:"body"},
+  2012375604:{n:"CharSkyKid_Mask_BasicSleepy",i:"UiWip",t:"mask"},
+  2013620199:{n:"CharSkyKid_Prop_BirthdayOreo",i:"UiOutfitPropBirthdayOreo",t:"prop"},
+  2018127955:{n:"CharSkyKid_Neck_Bow",i:"UiOutfitNeckDOL23Bow",t:"neck"},
+  2025123542:{n:"CharSkyKid_Hair_MarchingBand",i:"UiOutfitHairMarchingBand",t:"hair"},
+  2026179880:{n:"CharSkyKid_Prop_MuralFire",i:"UiMenuSpellFire",t:"prop"},
+  2035109393:{n:"CharSkyKid_Prop_None",i:"UiOutfitNone",t:"prop"},
+  2036428953:{n:"CharSkyKid_Wing_Meteor",i:"UiOutfitCapeMeteor",t:"wing"},
+  2036900608:{n:"CharSkyKid_Prop_AP31IrisVase",i:"UiOutfitPropAP31IrisVase",t:"prop"},
+  2037585691:{n:"CharSkyKid_Body_AP09Yeti_01",i:"UiOutfitBodyAP09Yeti",t:"body"},
+  2038455273:{n:"CharSkyKid_Wing_ClassicOne_Red",i:"UiOutfitCape",t:"wing"},
+  2040915884:{n:"CharSkyKid_Mask_AP09Quail_01",i:"UiOutfitMaskAP09Quail",t:"mask"},
+  2041015009:{n:"CharSkyNPC_Prop_Booze",i:"",t:"prop"},
+  2042282864:{n:"CharSkyKid_Prop_SkyStoryBook01_Closed",i:"UiOutfitPropSkyStoryBook",t:"prop"},
+  2049250562:{n:"CharSkyKid_Neck_OceanScarf",i:"UiOutfitNeckOceanScarf",t:"neck"},
+  2052290045:{n:"CharSkyKid_Wing_AP21SilkShawl",i:"UiOutfitCapeAP21SilkShawl",t:"wing"},
+  2066928294:{n:"CharSkyKid_Horn_AP09Yeti_01",i:"UiOutfitHornAP09Yeti",t:"horn"},
+  2067569217:{n:"CharSkyKid_Prop_HandheldController",i:"UiOutfitPropHandheldController",t:"prop"},
+  2069718115:{n:"CharSkyNPC_Body_AP07Jumpsuits_01",i:"",t:"body"},
+  2077092050:{n:"NPC_LaborerShoes",i:"",t:"feet"},
+  2077581738:{n:"NPC_AP31YoungHumanWhiteShirt",i:"UiWip",t:"body"},
+  2078878708:{n:"CharSkyKid_Prop_MannequinFigurine",i:"UiOutfitPropMannequinFigurine",t:"prop"},
+  2082042811:{n:"CharSkyKid_Prop_StoneCandleHolder",i:"UiOutfitPropStoneCandleHolder",t:"prop"},
+  2090822187:{n:"NPC_YoungFemaleBody",i:"",t:"body"},
+  2091421626:{n:"CharSkyKid_Wing_AP07Butterfly_01",i:"UiOutfitCapeAP07Butterfly",t:"wing"},
+  2096448812:{n:"NPC_AP27OldMan",i:"",t:"body"},
+  2096903675:{n:"CharSkyKid_Wing_AP11Scarf_01",i:"UiOutfitCapeAP11Scarf",t:"wing"},
+  2098032228:{n:"CharSkyKid_Horn_AP18FabricStrip",i:"UiOutfitHornAP18FabricStrip",t:"horn"},
+  2099106125:{n:"CharSkyKid_Prop_StoneBoxClosed",i:"UiOutfitPropStoneBoxClosed",t:"prop"},
+  2100673915:{n:"CharSkyKid_Prop_StoneBedSingle",i:"UiOutfitPropStoneBedSingle",t:"prop"},
+  2103066149:{n:"CharSkyKid_Horn_Fish_01",i:"UiOutfitHornFish",t:"hat"},
+  2103279490:{n:"CharSkyKid_Hair_TreasureBandanaLong",i:"UiOutfitHairTreasureBandanaLong",t:"hair"},
+  2107488121:{n:"CharSkyKid_Mask_Werewolf",i:"UiOutfitMaskWerewolf",t:"mask"},
+  2113669861:{n:"CharSkyKid_Body_Snowman",i:"UiOutfitBodyAP10Overalls",t:"body"},
+  2114336091:{n:"CharSkyNPC_Prop_PickAxe",i:"",t:"prop"},
+  2119378818:{n:"CharSkyKid_Body_APDancerPants_01",i:"UiOutfitBodyAP05DancerPants",t:"body"},
+  2120110468:{n:"CharSkyKid_Neck_MedalBronze",i:"UiMenuMedalBronze",t:"neck"},
+  2120438208:{n:"CharSkyKid_Horn_AP16MoonStar",i:"UiOutfitHornAP16MoonStar",t:"horn"},
+  2121941988:{n:"CharSkyKid_Body_NERibbonSkirt",i:"UiOutfitBodyNERibbonSkirt",t:"body"},
+  2125452113:{n:"CharSkyKid_Prop_QixiBird",i:"UiOutfitPropQixiBird",t:"prop"},
+  2126929596:{n:"CharSkyKid_Mask_AP27NightElder",i:"UiWip",t:"mask"},
+  2130338881:{n:"CharSkyKid_Prop_StoneKitchenStove",i:"UiOutfitPropStoneKitchenStove",t:"prop"},
+  2140738449:{n:"CharSkyKid_Hair_NatureFloating",i:"UiOutfitHairNatureFloating",t:"hair"},
+  2141120111:{n:"CharSkyKid_Horn_AP19Straw",i:"UiOutfitHornAP19Straw",t:"face"},
+  2142899329:{n:"CharSkyKid_Prop_AP23WallPosterPiano",i:"UiOutfitPropAP23WallPosterPiano",t:"prop"},
+  2152276643:{n:"CharSkyKid_Prop_WisteriaTeaTable",i:"UiOutfitPropWisteriaTea",t:"prop"},
+  2153396257:{n:"CharSkyKid_Wing_ClassicRey",i:"UiOutfitCapeClassicRey",t:"wing"},
+  2157116232:{n:"CharSkyKid_Feet_FeastLegWarmers",i:"UiOutfitFeetFeastLegWarmers",t:"feet"},
+  2157542159:{n:"CharSkyKid_Prop_WerewolveTable",i:"UiOutfitPropChair",t:"prop"},
+  2159892944:{n:"CharSkyKid_Prop_AnniversaryTrophyG_05",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2159918060:{n:"CharSkyKid_Hair_PigtailLow",i:"UiOutfitHairPigtailLow",t:"hair"},
+  2160307077:{n:"CharSkyKid_Body_AP14JesterPants_01",i:"UiOutfitBodyAP14JesterPants",t:"body"},
+  2162765417:{n:"CharSkyKid_Horn_AP19TriangleHat",i:"UiOutfitHornAP19TriangleHat",t:"hat"},
+  2164056940:{n:"CharSkyKid_Prop_FortuneDrum",i:"UiOutfitPropFortuneDrum",t:"prop"},
+  2166729056:{n:"CharSkyKid_Prop_AP17Plants",i:"UiOutfitPropAP17Plants",t:"prop"},
+  2169410144:{n:"CharSkyKid_Horn_FortuneGlasses",i:"UiOutfitHornFortuneGlasses",t:"face"},
+  2173561040:{n:"CharSkyKid_Body_AP26Royal",i:"UiOutfitBodyAP26Royal",t:"body"},
+  2175662240:{n:"CharSkyKid_Horn_AP20Ribbon",i:"UiOutfitHornAP20Ribbon",t:"hat"},
+  2176670563:{n:"CharSkyKid_Prop_AnniversaryTrophyG_04",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2180164522:{n:"CharSkyKid_Prop_StoneBench",i:"UiOutfitPropStoneBench",t:"prop"},
+  2181608090:{n:"CharSkyKid_Wing_AP04Adult_01",i:"UiOutfitCapeAP04Adult",t:"wing"},
+  2184312680:{n:"CharSkyKid_Prop_ColorKiteManatee",i:"UiOutfitPropColorKiteManatee",t:"prop"},
+  2186762617:{n:"CharSkyKid_Mask_MischiefBeak",i:"UiOutfitMaskMischiefBeak",t:"mask"},
+  2186944737:{n:"CharSkyNPC_Prop_Jar",i:"",t:"prop"},
+  2190506520:{n:"CharSkyKid_Neck_SeaTurtle_01",i:"UiOutfitNeckSeaTurtle",t:"neck"},
+  2193448182:{n:"CharSkyKid_Prop_AnniversaryTrophyG_07",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2194341542:{n:"CharSkyKid_Wing_AP30LongCoat",i:"UiOutfitCapeAP30LongCoat",t:"wing"},
+  2194864345:{n:"CharSkyKid_Prop_AP23Curtain",i:"UiOutfitPropAP23Curtain",t:"prop"},
+  2199658951:{n:"NPC_AP21RoyalDress",i:"",t:"body"},
+  2200254997:{n:"CharSkyKid_Prop_AP10Spotlight_01",i:"UiOutfitPropAP10Spotlight",t:"prop"},
+  2202271796:{n:"NPC_AP26Lumberjack",i:"",t:"body"},
+  2205584694:{n:"CharSkyKid_Mask_AP17Injured",i:"UiOutfitMaskAP17Injured",t:"mask"},
+  2206693873:{n:"CharSkyKid_Hat_Fascinator",i:"UiOutfitHornFascinator",t:"hat"},
+  2206820531:{n:"CharSkyKid_Hair_AP23CellistBun",i:"UiOutfitHairAP23CellistBun",t:"hair"},
+  2210225801:{n:"CharSkyKid_Prop_AnniversaryTrophyG_06",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2219120716:{n:"CharSkyKid_Wing_ClassicOne_TGCBlue$",i:"UiOutfitCapeTGC",t:"wing"},
+  2224069802:{n:"CharSkyKid_Prop_AP22WallPaintingSet",i:"UiOutfitPropAP22WallPaintingSet",t:"prop"},
+  2225980364:{n:"CharSkyKid_Body_TreasureDress",i:"UiOutfitBodyTreasureDress",t:"body"},
+  2226970214:{n:"CharSkyKid_Wing_AP26Hourglass",i:"UiOutfitCapeAP26Hourglass",t:"wing"},
+  2227003420:{n:"CharSkyKid_Prop_AnniversaryTrophyG_01",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2228162224:{n:"CharSkyKid_Feet_AP28FluffyBoots",i:"UiOutfitFeetAP28FluffyBoots",t:"feet"},
+  2228385984:{n:"CharSkyKid_Mask_AP07ThickBrows",i:"UiOutfitMaskAP07ThickBrows",t:"mask"},
+  2230620057:{n:"CharSkyKid_Wing_AP07Shell_01",i:"UiOutfitCapeAP07Shell",t:"wing"},
+  2231097150:{n:"CharSkyKid_Hair_AP03Umbrella_01",i:"UiOutfitHairAP03Umbrella",t:"hair"},
+  2236626508:{n:"CharSkyKid_Prop_SummerUmbrella_01",i:"UiOutfitPropSummerUmbrella",t:"prop"},
+  2239648913:{n:"CharSkyKid_Horn_AP13Braids_01",i:"UiOutfitHornAP13Braid",t:"horn"},
+  2243774867:{n:"CharSkyKid_Body_Pizzahut",i:"UiOutfitBodyPizzahut",t:"body"},
+  2243781039:{n:"CharSkyKid_Prop_AnniversaryTrophyG_00",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2243838196:{n:"CharSkyKid_Prop_ColorKiteButterfly",i:"UiOutfitPropColorKiteButterfly",t:"prop"},
+  2245279351:{n:"CharSkyKid_Wing_ClassicOne_Default",i:"UiOutfitCape",t:"wing"},
+  2252136235:{n:"CharSkyKid_Prop_WindowYellow",i:"UiOutfitPropWindowYellow",t:"prop"},
+  2256279494:{n:"CharSkyKid_Mask_AP14Sad_01",i:"UiOutfitMaskAP14Sad",t:"mask"},
+  2260558658:{n:"CharSkyKid_Prop_AnniversaryTrophyG_03",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2262109314:{n:"CharSkyKid_Prop_AP22BathTub",i:"UiOutfitPropAP22Bathtub",t:"prop"},
+  2263105749:{n:"NPC_SkinnyIntellectualShawlUp",i:"UiOutfitNeckCrabBow",t:"neck"},
+  2276624488:{n:"CharSkyKid_Wing_AP18FurryGuard",i:"UiOutfitCapeAP18FurryGuard",t:"wing"},
+  2277336277:{n:"CharSkyKid_Prop_AnniversaryTrophyG_02",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2279209769:{n:"CharSkyKid_Wing_BloomSunflower",i:"UiOutfitCapeBloomSunflower",t:"wing"},
+  2282352471:{n:"CharSkyKid_Prop_BubbleBeanBag",i:"UiWip",t:"prop"},
+  2283367548:{n:"CharSkyKid_Body_TriumphSkateOutfit",i:"UiOutfitBodyTriumphSkateOutfit",t:"body"},
+  2290553360:{n:"NPC_AP21SilkRaiment",i:"",t:"body"},
+  2297892564:{n:"CharSkyNPC_Mask_FatLaborMask",i:"",t:"mask"},
+  2299496947:{n:"CharSkyKid_Prop_AP17UltimateMemoryBook",i:"UiOutfitPropAP17UltimateMemoryBook",t:"prop"},
+  2304273623:{n:"CharSkyKid_Neck_AP16Pendant",i:"UiOutfitPendantAP16",t:"neck"},
+  2317142749:{n:"CharSkyNPC_Prop_Shield",i:"",t:"prop"},
+  2322000786:{n:"CharSkyKid_Prop_AP26TreePerch",i:"UiOutfitPropAP26TreePerch",t:"prop"},
+  2322576113:{n:"CharSkyKid_Prop_RoseJar",i:"UiOutfitPropRoseJar",t:"prop"},
+  2323059536:{n:"CharSkyKid_Prop_Tent_01",i:"UiOutfitPropDOS22Tent",t:"prop"},
+  2324136136:{n:"CharSkyKid_Mask_AP25Gazelle",i:"UiOutfitMaskAP25Gazelle",t:"mask"},
+  2325779063:{n:"CharSkyKid_Wing_RibbonBow",i:"UiOutfitCapeRibbonBow",t:"wing"},
+  2329174634:{n:"CharSkyKid_Body_AP11Sword_01",i:"UiOutfitBodyAP11Sword",t:"body"},
+  2330207038:{n:"CharSkyKid_Hair_AP13LongBraids_01",i:"UiOutfitHairAP13LongBraids",t:"hair"},
+  2335418069:{n:"CharSkyKid_Hat_AP26FeatherClip",i:"UiOutfitHatAP26FeatherClip",t:"hat"},
+  2336185410:{n:"CharSkyKid_Prop_StoneCubeTall",i:"UiOutfitPropStoneCubeTall",t:"prop"},
+  2337376020:{n:"CharSkyKid_Hat_AP07StrawHatNoCrab",i:"UiOutfitHairAP07StrawHat",t:"hat"},
+  2338894131:{n:"CharSkyKid_Wing_AP23CellistCloak",i:"UiOutfitCapeAP23CellistCloak",t:"wing"},
+  2348358260:{n:"CharSkyKid_Neck_AP02Pendant",i:"UiOutfitPendantAP02",t:"neck"},
+  2350742964:{n:"CharSkyKid_Mask_AP18Serow",i:"UiOutfitMaskAP18Serow",t:"mask"},
+  2351116071:{n:"CharSkyKid_Wing_Snowflake",i:"UiOutfitCapeSnowflake",t:"wing"},
+  2352004821:{n:"CharSkyKid_Prop_AP04Ukulele",i:"UiOutfitPropAP04Ukulele",t:"prop"},
+  2353681667:{n:"CharSkyKid_Hat_MoonlightFlower",i:"UiOutfitHornMoonlightFlower",t:"hat"},
+  2359398180:{n:"CharSkyKid_Wing_BandJacket",i:"UiOutfitCapeBandJacket",t:"wing"},
+  2359499304:{n:"CharSkyKid_Horn_FlameSunglasses",i:"UiOutfitHornFlameSunglasses",t:"face"},
+  2361224372:{n:"CharSkyKid_Prop_AnniversaryTrophyG_09",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2363400055:{n:"CharSkyKid_Prop_StoneConsoleTable",i:"UiOutfitPropConsoleTable",t:"prop"},
+  2364036392:{n:"CharSkyKid_Neck_AP15Pendant",i:"UiOutfitPendantAP15",t:"neck"},
+  2370729467:{n:"CharSkyKid_Prop_SnowmanNose",i:"UiOutfitPropSnowmanNose",t:"prop"},
+  2374525542:{n:"CharSkyKid_Prop_AP23PlaceablePianoUpright",i:"UiOutfitPropAP23PianoUpright",t:"prop"},
+  2378001991:{n:"CharSkyKid_Prop_AnniversaryTrophyG_08",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  2383799717:{n:"CharSkyKid_Prop_StoneLoveseat",i:"UiOutfitPropStoneLoveseat",t:"prop"},
+  2386007621:{n:"CharSkyKid_Neck_AP25Pendant",i:"UiOutfitPendantAP25",t:"neck"},
+  2391519470:{n:"NPC_AP24Apron",i:"",t:"body"},
+  2391813810:{n:"CharSkyKid_Prop_StoneBenchSingle",i:"UiOutfitPropStoneBenchSingle",t:"prop"},
+  2392447482:{n:"CharSkyKid_Wing_AP16ButterflyBlue",i:"UiOutfitCapeAP16ButterflyBlue",t:"wing"},
+  2392703269:{n:"CharSkyKid_Horn_FlowerPS",i:"UiOutfitHornFlowerPS",t:"hat"},
+  2394803704:{n:"CharSkyKid_Body_FeastCoat",i:"UiOutfitBodyFeastCoat",t:"body"},
+  2398739399:{n:"CharSkyKid_Prop_AP19CrystalJar",i:"UiOutfitPropAP19CrystalJar",t:"prop"},
+  2399570789:{n:"CharSkyKid_Body_AP12GradientTunic_01",i:"UiOutfitBodyAP12GradientTunic",t:"body"},
+  2401211033:{n:"CharSkyKid_Prop_PianoUpright",i:"UiOutfitPropAP23PianoUpright",t:"prop"},
+  2403746432:{n:"CharSkyKid_Prop_JarRound",i:"UiOutfitPropRoundJar",t:"prop"},
+  2407281930:{n:"CharSkyKid_Neck_KFCGrandpa",i:"UiOutfitNeckKFCGrandpa",t:"neck"},
+  2421537246:{n:"CharSkyKid_Prop_paddle_RIG",i:"",t:"prop"},
+  2423233585:{n:"CharSkyNPC_Body_AP13Tunic_01",i:"",t:"body"},
+  2426271504:{n:"CharSkyKid_Prop_AP18Ocarina",i:"UiOutfitPropAP18Ocarina",t:"prop"},
+  2426328587:{n:"CharSkyKid_Horn_TopHat",i:"UiOutfitHornTopHat",t:"hat"},
+  2427867502:{n:"CharSkyKid_Prop_Violin",i:"UiOutfitPropViolin",t:"prop"},
+  2429994788:{n:"CharSkyNPC_Body_AP16BlueSeed",i:"",t:"body"},
+  2431356413:{n:"NPC_AP25Wrap",i:"",t:"body"},
+  2432602294:{n:"CharSkyKid_Hair_ElderDay",i:"UiOutfitHairElderDay",t:"hair"},
+  2432891829:{n:"CharSkyKid_Body_LongDancePants",i:"UiOutfitBodyLongDancePants",t:"body"},
+  2438433644:{n:"CharSkyKid_Prop_SnowmanArm_01",i:"UiOutfitPropSnowmanArm01",t:"prop"},
+  2446385866:{n:"CharSkyKid_Feet_AP10Overalls",i:"UiOutfitFeetAP10Overalls",t:"feet"},
+  2456901755:{n:"CharSkyKid_Prop_SnowmanBodyMedium",i:"UiOutfitPropSnowmanBodyMedium",t:"prop"},
+  2457259628:{n:"CharSkyKid_Wing_ClassicTwo_Yellow",i:"UiOutfitCapeTrim",t:"wing"},
+  2458747781:{n:"CharSkyKid_Horn_AP12SideFeather_Red",i:"UiOutfitHornAP12SideFeather_Red",t:"hat"},
+  2469004117:{n:"NPC_AP31BlueGeneric",i:"UiWip",t:"body"},
+  2469511883:{n:"CharSkyKid_Wing_Tulip",i:"UiOutfitCapeTulip",t:"wing"},
+  2471203139:{n:"CharSkyKid_Body_AP24Triangle",i:"UiOutfitBodyAP24Triangle",t:"body"},
+  2471339479:{n:"CharSkyKid_Hair_ShaggyShort",i:"UiWip",t:"hair"},
+  2472280620:{n:"CharSkyKid_Prop_Balloon_01",i:"UiOutfitPropBalloon",t:"prop"},
+  2472875823:{n:"CharSkyKid_Feet_Witch",i:"UiOutfitFeetWitch",t:"feet"},
+  2473421893:{n:"CharSkyKid_Wing_AP06Tassel_02",i:"UiOutfitCapeAP06Tassel",t:"wing"},
+  2473432644:{n:"CharSkyKid_Mask_AP31Starry",i:"UiOutfitMaskAP31Starry",t:"mask"},
+  2475350032:{n:"CharSkyKid_Prop_Pizzahut",i:"UiOutfitPropPizzahut",t:"prop"},
+  2479708305:{n:"CharSkyKid_Mask_AP04Beard",i:"UiOutfitMaskAP04Beard",t:"mask"},
+  2480996679:{n:"CharSkyKid_Prop_SunflowerBed",i:"UiOutfitPropSunflowerBed",t:"prop"},
+  2483986553:{n:"CharSkyKid_Prop_IceBlockVertical",i:"UiOutfitPropIceBlockVertical",t:"prop"},
+  2488766501:{n:"CharSkyKid_Prop_SnowmanArm_02",i:"UiOutfitPropSnowmanArm02",t:"prop"},
+  2494409544:{n:"CharSkyKid_Hair_MischiefCat",i:"UiOutfitHairDOM22Cat",t:"hair"},
+  2495179760:{n:"CharSkyKid_Prop_RugSmallSolid_AP23Pianist",i:"UiOutfitPropRugSmallSolidAP23Pianist",t:"prop"},
+  2496216296:{n:"CharSkyKid_Wing_Bat",i:"UiOutfitCapeBat",t:"wing"},
+  2505735620:{n:"CharSkyKid_Body_AP16WhiteCropTop",i:"UiOutfitBodyAP16WhiteCropTop",t:"body"},
+  2506079720:{n:"CharSkyKid_Prop_AP22HangingPlanter",i:"UiOutfitPropAP22HangingPlanter",t:"prop"},
+  2511558411:{n:"CharSkyKid_Prop_ColorKiteJelly",i:"UiOutfitPropColorKiteJelly",t:"prop"},
+  2513756879:{n:"CharSkyKid_Neck_AP23Pendant",i:"UiOutfitPendantAP23",t:"neck"},
+  2515602673:{n:"CharSkyKid_Wing_Crabula",i:"UiOutfitCapeCrabula",t:"wing"},
+  2516417270:{n:"CharSkyKid_Prop_AP23HalfRug",i:"UiOutfitPropAP23HalfRug",t:"prop"},
+  2519946647:{n:"CharSkyKid_Hair_AP29KnotBun",i:"UiOutfitHairAP29KnotBun",t:"hair"},
+  2520550531:{n:"CharSkyKid_Wing_AP08Bat_01",i:"UiOutfitCapeAP08Bat",t:"wing"},
+  2520754044:{n:"CharSkyKid_Prop_AP11Fox_02",i:"UiOutfitPropAP11Fox",t:"prop"},
+  2521694302:{n:"CharSkyKid_Neck_Pizzahut",i:"UiOutfitNeckPizzahut",t:"neck"},
+  2524649321:{n:"CharSkyKid_Mask_AP19Blindfold",i:"UiOutfitMaskAP19Blindfold",t:"mask"},
+  2526696914:{n:"CharSkyKid_Horn_Coral_01",i:"UiOutfitHornCoral",t:"hat"},
+  2529994785:{n:"CharSkyKid_Wing_Moth",i:"UiOutfitCapeMoth",t:"wing"},
+  2532849479:{n:"CharSkyKid_Prop_AP10Torch_01",i:"UiOutfitPropAP10Torch",t:"prop"},
+  2535142832:{n:"CharSkyKid_Mask_AP02Bull_01",i:"UiOutfitMaskAP02Bull",t:"mask"},
+  2538528582:{n:"CharSkyKid_Wing_ClassicTwo_Orange",i:"UiOutfitCapeTrim",t:"wing"},
+  2539746779:{n:"CharSkyKid_Mask_AP10QuestGiver_01",i:"UiOutfitMaskAP10QuestGiver",t:"mask"},
+  2541104174:{n:"NPC_AP21Coat",i:"",t:"body"},
+  2541154237:{n:"CharSkyKid_Prop_AP16Microphone",i:"UiOutfitPropAP16Microphone",t:"prop"},
+  2546187851:{n:"CharSkyKid_Prop_AP31PaintingSunflower",i:"UiOutfitPropAP31PaintingSunflowers",t:"prop"},
+  2546683657:{n:"CharSkyKid_Prop_MischiefPumpkin",i:"UiOutfitPropMischiefPumpkin",t:"prop"},
+  2549161743:{n:"CharSkyKid_Prop_PuzzleCage",i:"UiOutfitPropPuzzleCage",t:"prop"},
+  2555203639:{n:"CharSkyKid_Prop_StoneBathtubLarge",i:"UiOutfitPropStoneBathtubLarge",t:"prop"},
+  2555302612:{n:"CharSkyKid_Prop_BirthdayCake_Giant",i:"UiOutfitPropBirthdayCakeL",t:"prop"},
+  2562133754:{n:"CharSkyKid_Prop_BloomSapling",i:"UiOutfitPropBloomSapling",t:"prop"},
+  2564803619:{n:"CharSkyKid_Prop_LanternPost",i:"UiOutfitPropLanternStand",t:"prop"},
+  2565555477:{n:"CharSkyKid_Hair_AP27FluffyManatee",i:"UiOutfitHairAP27FluffyManatee",t:"hair"},
+  2565689942:{n:"CharSkyKid_Mask_FortuneHorse",i:"UiOutfitMaskFortuneHorse",t:"mask"},
+  2569292673:{n:"CharSkyKid_Prop_RugLargeSolid",i:"UiOutfitPropRugLargeSolid",t:"prop"},
+  2571086901:{n:"CharSkyKid_Prop_AP11Fox_01",i:"UiOutfitPropAP11Fox",t:"prop"},
+  2573732532:{n:"CharSkyKid_Hair_Fish_01",i:"UiOutfitHairFish",t:"hair"},
+  2574095143:{n:"CharSkyKid_Prop_Umbrella",i:"UiOutfitPropUmbrella",t:"prop"},
+  2576690543:{n:"CharSkyKid_Hair_TightCurls",i:"UiOutfitHairTightCurls",t:"hair"},
+  2580070469:{n:"CharSkyKid_Mask_APDirector_01",i:"UiOutfitMaskAP05Director",t:"mask"},
+  2580215163:{n:"CharSkyKid_Prop_StoneDresserTall",i:"UiOutfitPropStoneDresserTall",t:"prop"},
+  2582832281:{n:"CharSkyKid_Hair_Dreads",i:"UiOutfitHairDreads",t:"hair"},
+  2583730876:{n:"CharSkyKid_Mask_RibbonMask",i:"UiOutfitMaskRibbonMask",t:"mask"},
+  2584959970:{n:"CharSkyKid_Horn_Sprout",i:"UiOutfitHornSprout",t:"hat"},
+  2589518446:{n:"CharSkyKid_Hair_AP07BowlCut_01",i:"UiOutfitHairAP07BowlCut",t:"hair"},
+  2589993245:{n:"NPC_AP23PianistBasic",i:"",t:"body"},
+  2592501436:{n:"CharSkyKid_Mask_AP16Wind",i:"UiOutfitMaskAP16Wind",t:"mask"},
+  2597776800:{n:"CharSkyKid_Wing_CallaLily",i:"UiOutfitWingCallaLily",t:"wing"},
+  2600519757:{n:"NPC_MerchantBody",i:"",t:"body"},
+  2604212320:{n:"CharSkyNPC_Prop_FireStick",i:"",t:"prop"},
+  2605055617:{n:"CharSkyKid_Wing_FortuneDragon",i:"UiOutfitCapeFortuneDragon",t:"wing"},
+  2606723355:{n:"CharSkyKid_Prop_SnowmanMouth",i:"UiOutfitPropSnowmanMouth",t:"prop"},
+  2607963024:{n:"CharSkyNPC_Body_KFCGrandpa",i:"UiOutfitBodyKFCGrandpa",t:"body"},
+  2611730485:{n:"CharSkyKid_Hair_LionDance",i:"UiOutfitHairLionDance",t:"hair"},
+  2617044669:{n:"CharSkyKid_Prop_SnakeGameHead",i:"UiOutfitPropSnakeGameHead",t:"prop"},
+  2623105999:{n:"CharSkyKid_Prop_JarBubbleMachine",i:"UiOutfitPropJarBubbleMachine",t:"prop"},
+  2635190542:{n:"CharSkyKid_Wing_Dragonboat_01",i:"UiOutfitCapeDragonboat",t:"wing"},
+  2640433851:{n:"CharSkyKid_Horn_AP31StarryEarring",i:"UiOutfitHornAP31StarryEarrings",t:"horn"},
+  2642234311:{n:"CharSkyKid_Wing_ClassicOne_White",i:"UiOutfitCape",t:"wing"},
+  2642663739:{n:"CharSkyKid_Horn_PastryEars",i:"UiOutfitHornPastryEars",t:"hat"},
+  2643573525:{n:"CharSkyKid_Prop_ScepterWand",i:"UiOutfitPropScepterWand",t:"prop"},
+  2644324022:{n:"CharSkyKid_Body_GreekRobe",i:"UiOutfitBodyGreekRobe",t:"body"},
+  2653344890:{n:"CharSkyNPC_Body_AP12GradientTunic_01",i:"",t:"body"},
+  2656707950:{n:"CharSkyKid_Hair_AP07StrawHat_01",i:"UiOutfitHairAP07StrawHat",t:"hat"},
+  2657110838:{n:"CharSkyKid_Prop_AP12Kalimba_01",i:"UiOutfitPropAP12Kalimba",t:"prop"},
+  2657709608:{n:"CharSkyKid_Wing_AP11HeavyFur_01",i:"UiOutfitCapeAP11HeavyFur",t:"wing"},
+  2662727052:{n:"CharSkyKid_Wing_AP31RedCape",i:"UiOutfitCapeAP31RedCape",t:"wing"},
+  2664370995:{n:"CharSkyKid_Mask_ElderSunsetB_02",i:"UiOutfitMaskElderSunsetB2",t:"face"},
+  2666640712:{n:"CharSkyKid_Hair_Afro",i:"UiOutfitHairAfro",t:"hair"},
+  2671000446:{n:"CharSkyKid_Prop_Harp",i:"UiOutfitPropHarp",t:"prop"},
+  2674531115:{n:"CharSkyKid_Mask_FortuneSnake",i:"UiOutfitMaskFortuneSnake",t:"mask"},
+  2674587204:{n:"CharSkyKid_Mask_AP21Deer",i:"UiOutfitMaskAP21Deer",t:"mask"},
+  2676410520:{n:"CharSkyKid_Wing_TeamPrairie",i:"UiOutfitCapeTeamPrairie",t:"wing"},
+  2681369749:{n:"CharSkyKid_Hair_ElderDusk",i:"UiOutfitHairElderDusk",t:"hair"},
+  2681575195:{n:"CharSkyKid_Horn_AP22Pencil",i:"UiOutfitHornAP22Pencil",t:"hat"},
+  2683191126:{n:"CharSkyKid_Wing_Pizzahut",i:"UiOutfitWingPizzahut",t:"wing"},
+  2684484732:{n:"CharSkyKid_Prop_IceKitchenOven",i:"UiOutfitPropStoneKitchenOven",t:"prop"},
+  2697131344:{n:"CharSkyKid_Prop_ColorfulSilkBallDispenser",i:"UiOutfitPropPastryPlush",t:"prop"},
+  2698858064:{n:"CharSkyKid_Wing_NERibbonBow",i:"UiOutfitCapeNERibbonBow",t:"wing"},
+  2699133379:{n:"CharSkyKid_Mask_AP04Mustache",i:"UiOutfitMaskAP04Mustache",t:"mask"},
+  2701016401:{n:"CharSkyKid_Prop_Lantern",i:"UiOutfitPropLantern",t:"prop"},
+  2704502947:{n:"CharSkyKid_Hair_AP18SlickBack",i:"UiOutfitHairAP18SlickBack",t:"hair"},
+  2708364799:{n:"CharSkyKid_Hair_AP17PaperboyCap",i:"UiOutfitHairAP17PaperboyCap",t:"hair"},
+  2710392028:{n:"CharSkyKid_Prop_Cannon_01",i:"UiOutfitPropCannon",t:"prop"},
+  2710957657:{n:"CharSkyKid_Hat_FriendshipMiniDuck",i:"UiOutfitHatFriendshipMiniDuck",t:"hat"},
+  2716527852:{n:"CharSkyKid_Wing_AP03Biolum_02",i:"UiOutfitCapeAP03Biolum",t:"wing"},
+  2718540272:{n:"CharSkyKid_Hat_AP28HairBells",i:"UiOutfitHatAP28HairBells",t:"hat"},
+  2718868665:{n:"CharSkyKid_Hat_QixiComb",i:"UiOutfitHatQixiComb",t:"hat"},
+  2720507649:{n:"CharSkyKid_Prop_AP23WallPosterPianoKeys",i:"UiOutfitPropAP23WallPosterPianoKeys",t:"prop"},
+  2720882556:{n:"CharSkyKid_Hair_AP20Beads",i:"UiOutfitHairAP20Beads",t:"hair"},
+  2723403312:{n:"CharSkyKid_Horn_AP31StarryEarringStrokes",i:"UiWip",t:"horn"},
+  2724560498:{n:"CharSkyKid_Prop_AP18Ball",i:"UiOutfitPropAP18Ball",t:"prop"},
+  2726619261:{n:"CharSkyKid_Mask_AP02Crab_01",i:"UiOutfitMaskAP02Crab",t:"mask"},
+  2731242012:{n:"CharSkyKid_Wing_ClassicOne_EarthDay",i:"UiOutfitCapeSprout",t:"wing"},
+  2734743537:{n:"NPC_AP28JellyShorts",i:"",t:"body"},
+  2735883801:{n:"CharSkyKid_Horn_BalloonManta",i:"UiOutfitHornBalloonManta",t:"hat"},
+  2737207737:{n:"CharSkyKid_Hair_Blossom_01",i:"UiOutfitHairBlossom",t:"hair"},
+  2738611896:{n:"CharSkyKid_Body_AP25Wrap",i:"UiOutfitBodyAP25Wrap",t:"body"},
+  2739718932:{n:"CharSkyKid_Body_AP29Layered",i:"UiOutfitBodyAP29Layered",t:"body"},
+  2744408674:{n:"CharSkyKid_Wing_AP21KingCloak",i:"UiOutfitCapeAP21KingCloak",t:"wing"},
+  2747324267:{n:"CharSkyKid_Body_FriendshipDuck",i:"UiOutfitBodyFriendshipDuck",t:"body"},
+  2748979522:{n:"CharSkyKid_Prop_ScreenGreen",i:"UiOutfitPropScreenGreen",t:"prop"},
+  2757535836:{n:"CharSkyKid_Body_AP09Uniform_01",i:"UiOutfitBodyAP09Uniform",t:"body"},
+  2757660764:{n:"CharSkyKid_Body_YellowPinafore",i:"UiOutfitBodyYellowPinafore",t:"body"},
+  2765571767:{n:"NPC_AP31WorkerDressBrown",i:"UiWip",t:"body"},
+  2766745271:{n:"CharSkyKid_Mask_AP19Scruffy",i:"UiOutfitMaskAP19Scruffy",t:"mask"},
+  2766860709:{n:"CharSkyKid_Wing_AP03Biolum_01",i:"UiOutfitCapeAP03Biolum",t:"wing"},
+  2781485867:{n:"CharSkyKid_Prop_AP22StepStool",i:"UiOutfitPropAP22StepStool",t:"prop"},
+  2781793496:{n:"CharSkyKid_Prop_AP10Tent_01",i:"UiOutfitPropAP10Tent",t:"prop"},
+  2784461785:{n:"CharSkyKid_Hair_BraidSide",i:"UiOutfitHairBraidSide",t:"hair"},
+  2784731062:{n:"CharSkyKid_Horn_RainbowHeadphones_01",i:"UiOutfitHornRainbowHeadphones",t:"horn"},
+  2789085020:{n:"CharSkyKid_Prop_AnniversaryPopcorn",i:"UiOutfitPropAnniversaryPopcorn",t:"prop"},
+  2798263765:{n:"CharSkyKid_Prop_JenovaFan",i:"UiOutfitPropJenovaFan",t:"prop"},
+  2802448856:{n:"CharSkyKid_Hair_BraidTwo",i:"UiOutfitHairBraidTwo",t:"hair"},
+  2805130156:{n:"NPC_AP31SuitBlack",i:"UiWip",t:"body"},
+  2805503159:{n:"NPC_AP31SuitBrown",i:"UiWip",t:"body"},
+  2805583371:{n:"CharSkyKid_Prop_AP19Camera",i:"UiOutfitPropAP19Camera",t:"prop"},
+  2809306606:{n:"CharSkyKid_Hair_WitchHat_01",i:"UiOutfitHairWitchHat",t:"hair"},
+  2810531591:{n:"CharSkyKid_Mask_AP08Lion",i:"UiOutfitMaskAP08Lion",t:"mask"},
+  2811958899:{n:"CharSkyKid_Hair_BloomSpiky",i:"UiOutfitHairBloomSpiky",t:"hair"},
+  2816518651:{n:"NPC_LaborerMaleShoulder",i:"",t:"wing"},
+  2818435195:{n:"CharSkyKid_Mask_Ox",i:"UiOutfitMaskOx",t:"mask"},
+  2822050914:{n:"CharSkyKid_Neck_AP13Pendant",i:"UiOutfitPendantAP13",t:"neck"},
+  2828771153:{n:"CharSkyKid_Mask_AP14Surprised_01",i:"UiOutfitMaskAP14Surprised",t:"mask"},
+  2832286661:{n:"CharSkyKid_Horn_SunflowerHeadband",i:"UiOutfitHatSunflowerHeadband",t:"hat"},
+  2839033349:{n:"CharSkyKid_Horn_AP19SkullJaw",i:"UiOutfitHornAP19SkullJaw",t:"face"},
+  2839299672:{n:"NPC_CivilianMaleBodyGhost",i:"",t:"body"},
+  2842816931:{n:"CharSkyKid_Neck_DragonHeadBlack",i:"UiSocialJoinDragonDance",t:"neck"},
+  2843350282:{n:"CharSkyKid_Wing_AP31Postman",i:"UiOutfitCapeAP31Postman",t:"wing"},
+  2850020126:{n:"CharSkyKid_Prop_TableXmas",i:"UiOutfitPropChairXmas",t:"prop"},
+  2851189953:{n:"CharSkyKid_Hat_PersonalityJStraight",i:"UiOutfitHatPersonalityJStraight",t:"hat"},
+  2852204993:{n:"CharSkyKid_Horn_Orange",i:"UiOutfitHornOrange",t:"hat"},
+  2852268102:{n:"CharSkyKid_Neck_AP11Ascot_01",i:"UiOutfitNeckAP11Ascot",t:"neck"},
+  2853146456:{n:"CharSkyKid_Horn_BalloonCrab",i:"UiOutfitHornBalloonCrab",t:"hat"},
+  2853496425:{n:"CharSkyKid_Body_AnnivBeigeSuit",i:"UiOutfitBodyAnnivBeigeSuit",t:"body"},
+  2859828506:{n:"CharSkyNPC_Body_AP12DarkTunic_01",i:"",t:"body"},
+  2862044650:{n:"CharSkyKid_Tail_AP27KrillTail",i:"UiOutfitTailAP27KrillTail",t:"neck"},
+  2862066111:{n:"CharSkyKid_Prop_StoneSink",i:"UiOutfitPropStoneSink",t:"prop"},
+  2863573149:{n:"CharSkyKid_Prop_TreasureShovel",i:"UiOutfitPropTreasureShovel",t:"prop"},
+  2864351859:{n:"CharSkyNPC_Body_AP14ShadowPants_01",i:"",t:"body"},
+  2866930142:{n:"CharSkyKid_Prop_AP31PaintingBedroom",i:"UiOutfitPropAP31PaintingBedroom",t:"prop"},
+  2869952788:{n:"CharSkyNPC_Wing_AP28CharmerCape",i:"",t:"wing"},
+  2880027551:{n:"CharSkyKid_Horn_HeadCrab",i:"UiOutfitHornHeadCrab",t:"face"},
+  2882619199:{n:"CharSkyKid_Body_BirthdayShirt_05",i:"UiOutfitBodyAnniversaryTshirt",t:"body"},
+  2895860405:{n:"NPC_AP29PleatedLaborer",i:"",t:"body"},
+  2902904579:{n:"NPC_AP29LightStrandsWing",i:"",t:"wing"},
+  2907785503:{n:"CharSkyKid_Hair_RoseBraid",i:"UiOutfitHairRoseBraid",t:"hair"},
+  2908158247:{n:"CharSkyNPC_Body_AP17Injured",i:"",t:"body"},
+  2909584278:{n:"CharSkyNPC_Prop_Flag",i:"",t:"prop"},
+  2909815194:{n:"CharSkyKid_Prop_CrabbitPortal",i:"UiOutfitPropCrabbitPortal",t:"prop"},
+  2910843163:{n:"CharSkyKid_Prop_StoneStoolIceNe",i:"UiOutfitPropStool",t:"prop"},
+  2912111789:{n:"CharSkyKid_Prop_AP09Lute_01",i:"UiOutfitPropAP09Lute",t:"prop"},
+  2915092340:{n:"CharSkyKid_Prop_StoneWallShelf",i:"UiOutfitPropStoneWallShelf",t:"prop"},
+  2915823949:{n:"CharSkyKid_Hat_TreasurePirate",i:"UiOutfitHatTreasurePirate",t:"hat"},
+  2916912976:{n:"CharSkyKid_Hat_PersonalityPCurve",i:"UiOutfitHatPersonalityPCurve",t:"hat"},
+  2919054549:{n:"CharSkyKid_Body_CrystalDress",i:"UiOutfitBodyCrystalDress",t:"body"},
+  2919238559:{n:"CharSkyKid_Neck_FriendshipDuckCar01",i:"UiSocialFriendshipDuck",t:"neck"},
+  2921973017:{n:"CharSkyKid_Prop_AP21Basket",i:"UiOutfitPropAP21Basket",t:"prop"},
+  2922870804:{n:"CharSkyKid_Hair_AP27CaretakerHood",i:"UiOutfitHairAP27CaretakerHood",t:"hair"},
+  2926311387:{n:"CharSkyKid_Hair_AP04Pumpkin_01",i:"UiOutfitHairAP04Pumpkin",t:"hair"},
+  2934152045:{n:"CharSkyKid_Wing_Ocean_01",i:"UiOutfitCapeOcean",t:"wing"},
+  2936016178:{n:"CharSkyKid_Neck_FriendshipDuckCar02",i:"UiSocialFriendshipDuck",t:"neck"},
+  2937613724:{n:"CharSkyKid_Prop_AP23PianoAnims",i:"UiOutfitPropAP23PianoBasic",t:"prop"},
+  2942701550:{n:"CharSkyKid_Prop_BeachChairWood",i:"UiOutfitPropBeachChairWood",t:"prop"},
+  2942907137:{n:"CharSkyNPC_Hair_FatLaborBun",i:"",t:"hair"},
+  2945636444:{n:"CharSkyKid_Prop_StoneWallMugRack",i:"UiOutfitPropStoneWallMugRack",t:"prop"},
+  2954671753:{n:"CharSkyKid_Mask_BasicQ",i:"UiOutfitMaskBasicQ",t:"mask"},
+  2955255563:{n:"CharSkyKid_Wing_AP27GuardCape",i:"UiOutfitCapeAP27GuardCape",t:"wing"},
+  2956216488:{n:"CharSkyKid_Feet_SunlightDuckFlippers",i:"UiOutfitFeetSunlightDuckFlippers",t:"feet"},
+  2958465868:{n:"CharSkyKid_Wing_AP30Curly",i:"UiOutfitCapeAP30Curly",t:"wing"},
+  2958781753:{n:"CharSkyKid_Prop_CrabFloat",i:"UiOutfitPropCrabFloat",t:"prop"},
+  2959318222:{n:"CharSkyKid_Prop_ColorKiteLighthorn",i:"UiOutfitPropColorKiteLighthorn",t:"prop"},
+  2960015153:{n:"CharSkyKid_Wing_SeaFoam",i:"UiOutfitCapeSeaFoam",t:"wing"},
+  2963100882:{n:"CharSkyKid_Wing_LinenCover",i:"UiOutfitCapeLinenCover",t:"wing"},
+  2968439094:{n:"CharSkyKid_Prop_StoneCubeWide",i:"UiOutfitPropStoneCubeWide",t:"prop"},
+  2971069819:{n:"CharSkyKid_Mask_AP10MaskA_01",i:"UiOutfitMaskAP10MaskA",t:"mask"},
+  2973360164:{n:"CharSkyKid_Hair_AP11Prince_01",i:"UiOutfitHairAP11Prince",t:"hair"},
+  2973627634:{n:"CharSkyKid_Wing_WinterElder_01",i:"UiOutfitCapeWinterElder",t:"wing"},
+  2974245021:{n:"CharSkyKid_Horn_Withered_01",i:"UiOutfitHornWithered",t:"horn"},
+  2977864704:{n:"NPC_AP24Stripes",i:"",t:"body"},
+  2980073358:{n:"CharSkyKid_Mask_AP30Dodo",i:"UiOutfitMaskAP30Dodo",t:"mask"},
+  2986204656:{n:"CharSkyKid_Prop_LevelPizzahut",i:"UiOutfitPropPizzahut",t:"prop"},
+  2996094886:{n:"CharSkyKid_Mask_BoatRaceHeadBand",i:"UiOutfitMaskBoatRaceHeadband",t:"mask"},
+  2998588256:{n:"CharSkyKid_Neck_AP18FluffyRuff",i:"UiOutfitNeckAP18FluffyRuff",t:"neck"},
+  2998705414:{n:"CharSkyKid_Neck_AP31StarryStrokes",i:"UiWip",t:"neck"},
+  3006682068:{n:"CharSkyKid_Wing_Moonlight",i:"UiOutfitCapeMoonlight",t:"wing"},
+  3008909143:{n:"CharSkyKid_Feet_AP25BootTall",i:"UiOutfitFeetAP25BootTall",t:"feet"},
+  3012259367:{n:"CharSkyKid_Hair_KizunaAi_Pink",i:"UiOutfitHairKizunaAiPink",t:"hair"},
+  3014969763:{n:"CharSkyKid_Prop_StoneTableSmallIceNe",i:"UiOutfitPropStoneTableSmall",t:"prop"},
+  3026076378:{n:"CharSkyKid_Wing_AP09Fur_01",i:"UiOutfitCapeAP09Fur",t:"wing"},
+  3027173765:{n:"CharSkyKid_Hair_AP18SideFade",i:"UiOutfitHairAP18SideFade",t:"hair"},
+  3044674135:{n:"CharSkyKid_Body_FortuneSnake",i:"UiOutfitBodyFortuneSnake",t:"body"},
+  3045512814:{n:"CharSkyKid_Wing_AP20MaypoleScarf",i:"UiOutfitCapeAP20Maypole",t:"wing"},
+  3048255671:{n:"CharSkyKid_Prop_ScreenYellow",i:"UiOutfitPropScreenYellow",t:"prop"},
+  3049207033:{n:"CharSkyKid_Prop_StoneChair",i:"UiOutfitPropStoneChair",t:"prop"},
+  3050534175:{n:"CharSkyKid_Prop_AP22Loveseat",i:"UiOutfitPropAP22Loveseat",t:"prop"},
+  3056648015:{n:"CharSkyKid_Prop_PlaceableRace",i:"UiOutfitPropPlaceableRace",t:"prop"},
+  3066279406:{n:"CharSkyKid_Hair_BlueHare",i:"UiOutfitHairBlueHare",t:"hair"},
+  3066704308:{n:"CharSkyKid_Mask_ElderSunsetB",i:"UiOutfitMaskElderSunsetB",t:"face"},
+  3071068126:{n:"CharSkyKid_Hair_AP18MediumBob",i:"UiOutfitHairAP18MediumBob",t:"hair"},
+  3074254138:{n:"CharSkyKid_Hair_AP20Maypole",i:"UiOutfitHairAP20Maypole",t:"hair"},
+  3074656880:{n:"CharSkyKid_Hair_AP21Turban",i:"UiOutfitHairAP21Turban",t:"hair"},
+  3075031305:{n:"CharSkyKid_Hair_BraidBack",i:"UiOutfitHairBraidBack",t:"hair"},
+  3076646648:{n:"CharSkyKid_Neck_AP06Pendant",i:"UiOutfitPendantAP06",t:"neck"},
+  3079030961:{n:"CharSkyKid_Hair_AP08Braid_01",i:"UiOutfitHairAP08Braid",t:"hair"},
+  3081926749:{n:"CharSkyKid_Neck_Jellyfish_01",i:"UiOutfitNeckDOSJellyfish",t:"neck"},
+  3082302140:{n:"CharSkyKid_Prop_LightFence_01",i:"UiOutfitPropLightFence",t:"prop"},
+  3089919808:{n:"CharSkyKid_Horn_AP19Glasses",i:"UiOutfitHornAP19Glasses",t:"face"},
+  3091075289:{n:"CharSkyKid_Body_APMerchantPants_01",i:"UiOutfitBodyAP05MerchantPants",t:"body"},
+  3094687844:{n:"CharSkyKid_Body_QixiDress",i:"UiOutfitBodyQixiDress",t:"body"},
+  3095120585:{n:"CharSkyKid_Prop_HangingMask",i:"UiOutfitPropHangingMask",t:"prop"},
+  3095923099:{n:"CharSkyKid_Mask_AP04Adult",i:"UiOutfitMaskAP04Adult",t:"mask"},
+  3096008923:{n:"CharSkyKid_Horn_FlowerCrown_01",i:"UiOutfitHornFlowerCrown",t:"hat"},
+  3097983121:{n:"CharSkyKid_Neck_AP29Pendant",i:"UiOutfitPendantAP29",t:"neck"},
+  3102291624:{n:"CharSkyKid_Prop_BeachRecliner",i:"UiOutfitPropBeachRecliner",t:"prop"},
+  3106806383:{n:"CharSkyKid_Hair_AP08Ponytail_01",i:"UiOutfitHairAP08Ponytail",t:"hair"},
+  3107843108:{n:"CharSkyKid_Mask_AP02Weasel_01",i:"UiOutfitMaskAP02Weasel",t:"mask"},
+  3114889986:{n:"CharSkyKid_Body_APActorPants_01",i:"UiOutfitBodyAP05ActorPants",t:"body"},
+  3116507635:{n:"CharSkyKid_Hair_AP31Bonnet",i:"UiOutfitHairAP31Bonnet",t:"hair"},
+  3117037165:{n:"CharSkyKid_Mask_ElderSunsetA",i:"UiOutfitMaskElderSunsetA",t:"face"},
+  3118441214:{n:"CharSkyKid_Prop_Cannon_Pin",i:"UiOutfitPropCannon",t:"prop"},
+  3121838750:{n:"CharSkyKid_Prop_AP31PaintingTree",i:"UiOutfitPropAP31PaintingTree",t:"prop"},
+  3121880340:{n:"CharSkyKid_Hair_AP12Goggles_01",i:"UiOutfitHairAP12Goggles",t:"hair"},
+  3126396576:{n:"CharSkyKid_Prop_StoneMannequin",i:"UiOutfitPropStoneMannequin",t:"prop"},
+  3127747591:{n:"CharSkyKid_Prop_HeartPlush",i:"UiOutfitPropHeartPlush",t:"prop"},
+  3129769633:{n:"CharSkyKid_Wing_AP19Poncho",i:"UiOutfitCapeAP19Poncho",t:"wing"},
+  3129801434:{n:"CharSkyKid_Mask_AP16Fire",i:"UiOutfitMaskAP16Fire",t:"mask"},
+  3130294398:{n:"CharSkyKid_Wing_AP02Tail_01",i:"UiOutfitCapeAP02Tail",t:"wing"},
+  3130864157:{n:"CharSkyKid_Horn_Snowflake_01",i:"UiOutfitHornSnowflake",t:"hat"},
+  3133397376:{n:"CharSkyKid_Wing_ClassicOne_TGCBlueSTAR",i:"UiOutfitCapeTGC",t:"wing"},
+  3144882392:{n:"CharSkyKid_Horn_Heartpin",i:"UiOutfitHornHeartpin",t:"hat"},
+  3146061946:{n:"CharSkyKid_Horn_BalloonKrill",i:"UiOutfitHornBalloonKrill",t:"hat"},
+  3151596915:{n:"CharSkyKid_Hair_AP09Hat_01",i:"UiOutfitHairAP09Hat",t:"hair"},
+  3163931287:{n:"CharSkyKid_Horn_BloomSunflowerEarring",i:"UiOutfitHornBloomSunflowerEarring",t:"horn"},
+  3166060424:{n:"CharSkyKid_Hair_AP16Wind",i:"UiOutfitHairAP16Wind",t:"hair"},
+  3166511624:{n:"CharSkyKid_Prop_UnitCube",i:"UiOutfitPropBrick",t:"prop"},
+  3166902855:{n:"CharSkyKid_Prop_StonePlantStand",i:"UiOutfitPropStonePlantStand",t:"prop"},
+  3167707894:{n:"CharSkyKid_Wing_ClassicOne_Beige",i:"UiOutfitCape",t:"wing"},
+  3169058899:{n:"CharSkyKid_Hat_EggPartyGuideHat",i:"UiOutfitHatEggyPartyGuideHat",t:"hat"},
+  3172558216:{n:"CharSkyKid_Body_AP28FurTrim",i:"UiOutfitBodyAP28FurTrim",t:"body"},
+  3176327135:{n:"CharSkyKid_Hair_ElderManta",i:"UiOutfitHairElderManta",t:"hair"},
+  3178513084:{n:"CharSkyKid_Wing_AP21LinenScarf",i:"UiOutfitCapeAP21LinenScarf",t:"wing"},
+  3186253067:{n:"CharSkyKid_Prop_AP22Chair",i:"UiOutfitPropAP22Chair",t:"prop"},
+  3187411260:{n:"CharSkyKid_Horn_PastryTea",i:"UiOutfitHornPastryTea",t:"hat"},
+  3194775469:{n:"CharSkyKid_Wing_AP20Gratitude",i:"UiOutfitCapeAP20Gratitude",t:"wing"},
+  3194797259:{n:"CharSkyKid_Prop_PickupTest",i:"UiOutfitPropAP10Pillow",t:"prop"},
+  3197147422:{n:"CharSkyKid_Horn_MothAntenna",i:"UiOutfitHornMothAntenna",t:"hat"},
+  3198588208:{n:"CharSkyKid_Body_AP30RuffledShirt",i:"UiOutfitBodyAP30RuffledShirt",t:"body"},
+  3199645071:{n:"CharSkyKid_Prop_StoneDresserTallIceNe",i:"UiOutfitPropStoneDresserTall",t:"prop"},
+  3206083539:{n:"CharSkyKid_Prop_AP24ClassicPlushAlt",i:"UiOutfitPropAP24ClassicPlush",t:"prop"},
+  3207378178:{n:"CharSkyKid_Mask_ElderDay",i:"UiOutfitMaskElderDay",t:"face"},
+  3208071230:{n:"CharSkyKid_Wing_SunlightTowelPink",i:"UiOutfitCapeSunlightTowelPink",t:"wing"},
+  3209394519:{n:"CharSkyKid_Body_AP21Coat",i:"UiOutfitBodyAP21Coat",t:"body"},
+  3212574496:{n:"CharSkyKid_Mask_OceanWaves",i:"UiOutfitMaskOceanWaves",t:"mask"},
+  3214955312:{n:"CharSkyKid_Prop_AP07HandPan_02",i:"UiOutfitPropReskinHandPan",t:"prop"},
+  3215804208:{n:"CharSkyKid_Wing_AP11Uniform_01",i:"UiOutfitCapeAP11Uniform",t:"wing"},
+  3216257586:{n:"CharSkyKid_Hair_APMusician_01",i:"UiOutfitHairAP05Musician",t:"hair"},
+  3216608471:{n:"CharSkyKid_Neck_AP24Bell",i:"UiOutfitNeckAP24Bell",t:"neck"},
+  3217045629:{n:"CharSkyKid_Hat_MischiefLeaf",i:"UiOutfitHatMischiefLeaf",t:"hat"},
+  3221338960:{n:"NPC_AP28BirdTunic",i:"",t:"body"},
+  3221410629:{n:"CharSkyKid_Prop_LargeBonfire",i:"UiOutfitPropLargeBonfire",t:"prop"},
+  3222069277:{n:"CharSkyKid_Horn_PastryMini",i:"UiOutfitHornPastryMini",t:"hat"},
+  3222813724:{n:"CharSkyKid_Prop_StoneWallTowelRack",i:"UiOutfitPropStoneWallTowelRack",t:"prop"},
+  3225530939:{n:"CharSkyKid_Hair_AP06Turban_01",i:"UiOutfitHairAP06Turban",t:"hair"},
+  3227713985:{n:"NPC_AP31WorkerDressYellow",i:"UiWip",t:"body"},
+  3235919336:{n:"CharSkyKid_Body_FortuneDragonRobe",i:"UiOutfitBodyFortuneDragonRobe",t:"body"},
+  3237585252:{n:"CharSkyKid_Prop_FortunePony",i:"UiOutfitPropFortunePony",t:"prop"},
+  3239360482:{n:"CharSkyKid_Feet_AP19CargoShorts",i:"UiOutfitFeetAP19CargoShorts",t:"feet"},
+  3244036475:{n:"CharSkyKid_Prop_StoneConsoleTableIceNe",i:"UiOutfitPropConsoleTable",t:"prop"},
+  3249713966:{n:"CharSkyKid_Feet_BunnySlippers",i:"UiOutfitFeetBunnySlippers",t:"feet"},
+  3250808503:{n:"CharSkyKid_Horn_AP19WesternHat",i:"UiOutfitHornAP19WesternHat",t:"hat"},
+  3252215039:{n:"CharSkyKid_Prop_StoneBathtubSmall",i:"UiOutfitPropStoneBathtubSmall",t:"prop"},
+  3253349514:{n:"CharSkyKid_Neck_AP31Pendant",i:"UiOutfitPendantAP31",t:"neck"},
+  3254046376:{n:"CharSkyKid_Prop_AP17Crab",i:"UiOutfitPropAP17Crab",t:"prop"},
+  3254169352:{n:"CharSkyKid_Prop_FortuneCandleFlags",i:"UiOutfitPropFortuneCandleFlags",t:"prop"},
+  3257174271:{n:"CharSkyKid_Prop_MischiefPumpkinLamp",i:"UiOutfitPropPumpkinLamp",t:"prop"},
+  3258520588:{n:"CharSkyKid_Wing_AP18RaccoonTail",i:"UiOutfitCapeAP18RaccoonTail",t:"wing"},
+  3262838982:{n:"CharSkyKid_Body_AP19CargoShorts",i:"UiOutfitBodyAP19CargoShorts",t:"body"},
+  3263857791:{n:"CharSkyKid_Body_CrystalSuit",i:"UiOutfitBodyCrystalSuit",t:"body"},
+  3264472211:{n:"CharSkyKid_Prop_Seesaw",i:"UiOutfitPropSeesaw",t:"prop"},
+  3266082415:{n:"CharSkyKid_Prop_IceKitchenStove",i:"UiOutfitPropStoneKitchenStove",t:"prop"},
+  3269660804:{n:"CharSkyKid_Prop_AP04Guitar",i:"UiOutfitPropAP04Guitar",t:"prop"},
+  3273609261:{n:"CharSkyKid_Hair_AP09MultiBuns_01",i:"UiOutfitHairAP09MultiBuns",t:"hair"},
+  3273901261:{n:"CharSkyKid_Body_TreasurePants",i:"UiOutfitBodyTreasurePants",t:"body"},
+  3275797515:{n:"CharSkyKid_Prop_APPiano_01",i:"UiOutfitPropAP05Piano",t:"prop"},
+  3276984188:{n:"CharSkyKid_Prop_AP23CelloBasic",i:"UiOutfitPropAP23CelloBasic",t:"prop"},
+  3280753494:{n:"CharSkyKid_Prop_Firework",i:"UiOutfitPropFireworks",t:"prop"},
+  3286360752:{n:"CharSkyKid_Prop_AnniversaryTrophyS_01",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3289428108:{n:"CharSkyKid_Horn_MusicNote_01",i:"UiOutfitHornMusicNote",t:"hat"},
+  3290099131:{n:"NPC_AP31VictorianDressBlack",i:"UiWip",t:"body"},
+  3292345242:{n:"CharSkyKid_Wing_AP24Triangle",i:"UiOutfitCapeAP24Triangle",t:"wing"},
+  3292575134:{n:"CharSkyKid_Prop_APPiano_02",i:"UiOutfitPropReskinPiano",t:"prop"},
+  3295990486:{n:"CharSkyKid_Wing_AP14Tuxedo_01",i:"UiOutfitCapeAP14Tuxedo",t:"wing"},
+  3295997258:{n:"CharSkyKid_Feet_TreasureBoots",i:"UiOutfitFeetTreasureBoots",t:"feet"},
+  3296834872:{n:"CharSkyKid_Hat_PersonalityNurseCap",i:"UiOutfitHatPersonalityNurseCap",t:"hat"},
+  3297002457:{n:"CharSkyKid_Hair_AP27HelmetScarred",i:"UiOutfitHairAP27HelmetScarred",t:"hair"},
+  3300338401:{n:"CharSkyKid_Body_AP12BlueTunic_01",i:"UiOutfitBodyAP12BlueTunic",t:"body"},
+  3300553109:{n:"CharSkyKid_Prop_BirthdayFlags_01",i:"UiOutfitPropBirthdayFlags",t:"prop"},
+  3303138371:{n:"CharSkyKid_Prop_AnniversaryTrophyS_00",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3303306080:{n:"NPC_CivilianShoes",i:"",t:"feet"},
+  3304536471:{n:"CharSkyKid_Wing_Withered_01",i:"UiOutfitCapeWithered",t:"wing"},
+  3304670919:{n:"CharSkyKid_Wing_AP16Fire",i:"UiOutfitCapeAP16Fire",t:"wing"},
+  3307772112:{n:"CharSkyKid_Horn_FireworkEarring",i:"UiOutfitHornFireworkEarring",t:"horn"},
+  3314144047:{n:"CharSkyKid_Prop_SkyBallGoals_01",i:"UiOutfitPropDOW22SkyBallGoals",t:"prop"},
+  3314486409:{n:"CharSkyKid_Prop_TeaTable",i:"UiOutfitPropTeaTable",t:"prop"},
+  3318272121:{n:"CharSkyKid_Prop_ChallengeTreasure",i:"UiMenuXTreasure",t:"prop"},
+  3319915990:{n:"CharSkyKid_Prop_AnniversaryTrophyS_03",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3329648148:{n:"CharSkyKid_Wing_ClassicOne_Orange",i:"UiOutfitCape",t:"wing"},
+  3332990455:{n:"CharSkyKid_Mask_SparrowCheeks",i:"UiOutfitMaskSparrowCheeks",t:"mask"},
+  3335305759:{n:"CharSkyKid_Neck_AP24TriangleScarf",i:"UiOutfitNeckAP24TriangleScarf",t:"neck"},
+  3336693609:{n:"CharSkyKid_Prop_AnniversaryTrophyS_02",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3339760965:{n:"CharSkyKid_Horn_MusicNote_02",i:"UiOutfitHornMusicNote",t:"hat"},
+  3340820959:{n:"CharSkyKid_Body_AP25Tunic",i:"UiOutfitBodyAP25Tunic",t:"body"},
+  3342968869:{n:"CharSkyKid_Hair_AP03Victorian_01",i:"UiOutfitHairAP03Victorian",t:"hair"},
+  3344563218:{n:"CharSkyKid_Prop_RugMediumStripes",i:"UiOutfitPropRugMediumStripes",t:"prop"},
+  3345521846:{n:"CharSkyKid_Face_CurseSticker",i:"UiOutfitFaceCurseSticker",t:"face"},
+  3345812070:{n:"CharSkyKid_Prop_MarshmallowStick",i:"UiOutfitPropDOS22Marshmallow",t:"prop"},
+  3349548343:{n:"CharSkyKid_Hair_AP09BambooHat_01",i:"UiOutfitHairAP09BambooHat",t:"hair"},
+  3351362719:{n:"CharSkyKid_Wing_AP12TwoTone_01",i:"UiOutfitCapeAP12TwoTone",t:"wing"},
+  3353471228:{n:"CharSkyKid_Prop_AnniversaryTrophyS_05",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3359163064:{n:"CharSkyKid_Body_AP14ShadowPants_01",i:"UiOutfitBodyAP14ShadowPants",t:"body"},
+  3360525431:{n:"CharSkyKid_Prop_SunlightProjector",i:"UiOutfitPropSunlightProjector",t:"prop"},
+  3362032500:{n:"CharSkyKid_Wing_RosePattern",i:"UiOutfitCapeRosePattern",t:"wing"},
+  3365769672:{n:"CharSkyKid_Body_AP23CellistBasic",i:"UiOutfitBodyAP23CellistBasic",t:"body"},
+  3366453218:{n:"CharSkyKid_Neck_AP15Crab_01",i:"UiOutfitNeckAP15Crab",t:"neck"},
+  3366526331:{n:"CharSkyKid_Prop_AP30ChallengeToken",i:"UiOutfitPropAP30ChallengeToken",t:"prop"},
+  3366656732:{n:"CharSkyKid_Body_AP27Herder",i:"UiOutfitBodyAP27Herder",t:"body"},
+  3367308484:{n:"CharSkyKid_Mask_AP10MaskB_01",i:"UiOutfitMaskAP10MaskB",t:"mask"},
+  3368825743:{n:"CharSkyKid_Body_AP29Pleated",i:"UiOutfitBodyAP29Pleated",t:"body"},
+  3370248847:{n:"CharSkyKid_Prop_AnniversaryTrophyS_04",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3370586827:{n:"CharSkyKid_Wing_AP26MoonCloak",i:"UiOutfitCapeAP26MoonCloak",t:"wing"},
+  3371872468:{n:"CharSkyKid_Wing_AP29DoubleFive",i:"UiOutfitCapeAP29DoubleFive",t:"wing"},
+  3373923966:{n:"CharSkyKid_Prop_SnowmanSantaHat",i:"UiOutfitHairSantaHat",t:"prop"},
+  3379080678:{n:"CharSkyKid_Prop_AP31PaintingField",i:"UiOutfitPropAP31PaintingField",t:"prop"},
+  3381405437:{n:"CharSkyKid_Hair_ElderSis",i:"UiOutfitHairElderSis",t:"hair"},
+  3381806432:{n:"NPC_AP24BellShoesCham",i:"",t:"body"},
+  3382086879:{n:"CharSkyKid_Prop_AP10Bugle_02",i:"UiOutfitPropReskinBugle",t:"prop"},
+  3382365614:{n:"CharSkyNPC_Body_FatLaborStaff",i:"",t:"body"},
+  3387026466:{n:"CharSkyKid_Prop_AnniversaryTrophyS_07",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3398439446:{n:"CharSkyNPC_Body_FatLaborChild",i:"",t:"body"},
+  3398864498:{n:"CharSkyKid_Prop_AP10Bugle_01",i:"UiOutfitPropAP10Bugle",t:"prop"},
+  3403804085:{n:"CharSkyKid_Prop_AnniversaryTrophyS_06",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3404935839:{n:"CharSkyKid_Mask_AP21PaintMakeup",i:"UiOutfitMaskAP21PaintMakeup",t:"mask"},
+  3406101908:{n:"CharSkyKid_Face_Pizzahut",i:"UiOutfitFacePizzahut",t:"face"},
+  3406718056:{n:"CharSkyKid_Hat_Sprout",i:"UiOutfitHornSprout",t:"hat"},
+  3407717100:{n:"NPC_AP29HighlightsHair",i:"",t:"hair"},
+  3414313367:{n:"CharSkyKid_Feet_AnnivButterfly",i:"UiOutfitFeetAnnivButterfly",t:"feet"},
+  3415277744:{n:"CharSkyKid_Face_AP23Filigree",i:"UiOutfitFaceAP23Filigree",t:"face"},
+  3419274280:{n:"CharSkyKid_Prop_CompetitionTorch",i:"UiOutfitPropCompetitionTorch",t:"prop"},
+  3420139902:{n:"CharSkyKid_Wing_Fortune",i:"UiOutfitCapeFortune",t:"wing"},
+  3420581704:{n:"CharSkyKid_Prop_AnniversaryTrophyS_09",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3423574672:{n:"NPC_AP27GuardNoSword",i:"",t:"body"},
+  3423843452:{n:"CharSkyKid_Hair_AP07Undercut_01",i:"UiOutfitHairAP07Undercut",t:"hair"},
+  3424072038:{n:"CharSkyKid_Neck_AP17Pendant",i:"UiOutfitPendantAP17",t:"neck"},
+  3432481452:{n:"CharSkyKid_Hair_AP11UniformHat_01",i:"UiOutfitHairAP11UniformHat",t:"hair"},
+  3437359323:{n:"CharSkyKid_Prop_AnniversaryTrophyS_08",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3437606455:{n:"CharSkyKid_Hair_Puff",i:"UiOutfitHairPuff",t:"hair"},
+  3441194314:{n:"CharSkyKid_Hair_AP02Stupa_01",i:"UiOutfitHairAP02Stupa",t:"hair"},
+  3454227119:{n:"CharSkyNPC_Body_MerchantRig",i:"",t:"body"},
+  3454884039:{n:"CharSkyKid_Prop_SpellFire",i:"UiOutfitPropSpellFire",t:"prop"},
+  3456549768:{n:"CharSkyKid_Mask_AP06Scarf",i:"UiOutfitMaskAP06Scarf",t:"mask"},
+  3458219220:{n:"CharSkyKid_Prop_TableSilver",i:"UiOutfitPropTableSilver",t:"prop"},
+  3462129665:{n:"CharSkyKid_Hair_PastryShort",i:"UiOutfitHairPastryShort",t:"hair"},
+  3466800656:{n:"CharSkyKid_Wing_ClassicOne_Purple",i:"UiOutfitCape",t:"wing"},
+  3467243952:{n:"CharSkyKid_Prop_AP14Guitar_02",i:"UiOutfitPropReskinAP14Guitar",t:"prop"},
+  3467430754:{n:"CharSkyKid_Prop_CompanionCube",i:"UiOutfitPropCompanionCube",t:"prop"},
+  3474308057:{n:"CharSkyKid_Horn_Bunny_01",i:"UiOutfitHornBunny",t:"hat"},
+  3476360592:{n:"CharSkyKid_Mask_AP13BraidedBeard_01",i:"UiOutfitMaskAP13BraidedBeard",t:"mask"},
+  3484125105:{n:"CharSkyKid_Prop_CrabOfCompetition_Stone",i:"UiOutfitPropCrabOfCompetitionStone",t:"prop"},
+  3494701775:{n:"CharSkyKid_Horn_SummerHat_01",i:"UiOutfitHornSummerHat",t:"hat"},
+  3499444951:{n:"CharSkyKid_Horn_AP12DoubleFeather_01",i:"UiOutfitHornAP12DoubleFeather",t:"hat"},
+  3499881140:{n:"CharSkyKid_Prop_AP08Dundun",i:"UiOutfitPropAP08Dundun",t:"prop"},
+  3503598217:{n:"CharSkyNPC_Body_AP16SlateRunaway",i:"",t:"body"},
+  3505106371:{n:"CharSkyKid_Wing_ClassicOne_TGCBlueBat",i:"UiOutfitCapeBat",t:"wing"},
+  3506098500:{n:"CharSkyKid_Wing_AP15Krill_01",i:"UiOutfitCapeAP15Krill",t:"wing"},
+  3506415534:{n:"CharSkyKid_Hair_AP26LowHat",i:"UiOutfitHairAP26LowHat",t:"hair"},
+  3507079841:{n:"CharSkyKid_Wing_AP31Starry",i:"UiOutfitCapeAP31Starry",t:"wing"},
+  3507252757:{n:"NPC_AP30RuffledShirt",i:"",t:"body"},
+  3507421896:{n:"CharSkyKid_Prop_MantaFloat",i:"UiOutfitPropMantaFloat",t:"prop"},
+  3507584533:{n:"CharSkyKid_Neck_DragonBodyBlack",i:"UiSocialJoinDragonDance",t:"neck"},
+  3509269224:{n:"CharSkyKid_Hair_AP14ShadowHood_01",i:"UiOutfitHairAP14ShadowHood",t:"hair"},
+  3510033943:{n:"CharSkyKid_Mask_RunwayMakeup",i:"UiOutfitMaskRunwayMakeup",t:"mask"},
+  3515083879:{n:"CharSkyKid_Prop_AP23CelloFancy",i:"UiOutfitPropAP23CelloFancy",t:"prop"},
+  3517576809:{n:"CharSkyKid_Prop_AP14Guitar_01",i:"UiOutfitPropAP14Guitar",t:"prop"},
+  3523789315:{n:"CharSkyKid_Prop_SnowmanBodyLarge",i:"UiOutfitPropSnowmanBodyLarge",t:"prop"},
+  3524022789:{n:"CharSkyKid_Body_AP23CellistDress",i:"UiOutfitBodyAP23CellistDress",t:"body"},
+  3530481152:{n:"CharSkyKid_Hair_AP23PianistKnot",i:"UiOutfitHairAP23PianistKnot",t:"hair"},
+  3539405412:{n:"CharSkyKid_Prop_AP24WallPhotos_02",i:"UiOutfitPropAP24WallPhoto02",t:"prop"},
+  3540532198:{n:"NPC_AP30WaistCoat",i:"",t:"body"},
+  3542628390:{n:"CharSkyKid_Horn_AP21Lotus",i:"UiOutfitHornAP21Lotus",t:"hat"},
+  3546169335:{n:"CharSkyKid_Tail_AP24Classic",i:"UiOutfitTailAP24Classic",t:"neck"},
+  3547429853:{n:"CharSkyKid_Body_EvergreenRobe",i:"UiOutfitBodyEvergreenRobe",t:"body"},
+  3551453652:{n:"CharSkyKid_Feet_FluffyMoth",i:"UiOutfitFeetFluffyMoth",t:"feet"},
+  3553474908:{n:"CharSkyKid_Horn_AP19Dew",i:"UiOutfitHornAP19Dew",t:"hat"},
+  3555166118:{n:"CharSkyKid_Mask_AP02Bird_01",i:"UiOutfitMaskAP02Bird",t:"mask"},
+  3556109083:{n:"CharSkyKid_Mask_Rose",i:"UiOutfitMaskRose",t:"mask"},
+  3559895758:{n:"CharSkyKid_Hair_AP06Pigtails_01",i:"UiOutfitHairAP06Pigtails",t:"hair"},
+  3560476573:{n:"CharSkyKid_Prop_AP23WallPosterCello",i:"UiOutfitPropAP23WallPosterCello",t:"prop"},
+  3561435747:{n:"CharSkyKid_Wing_AP09Waves_01",i:"UiOutfitCapeAP09Waves",t:"wing"},
+  3563533798:{n:"CharSkyKid_Prop_StoneBoxEmpty",i:"UiOutfitPropStoneBoxEmpty",t:"prop"},
+  3566532901:{n:"CharSkyKid_Body_AP20Robe",i:"UiOutfitBodyAP20Robe",t:"body"},
+  3569403301:{n:"CharSkyKid_Feet_ClassicSocks",i:"UiOutfitFeetSocks",t:"feet"},
+  3571233086:{n:"CharSkyKid_Mask_ColorFacepaint",i:"UiOutfitMaskColorFacepaint",t:"mask"},
+  3577824232:{n:"CharSkyNPC_Horn_MCivilianChains",i:"",t:"horn"},
+  3580839943:{n:"CharSkyKid_Prop_Swing",i:"UiOutfitPropSwing",t:"prop"},
+  3582275717:{n:"CharSkyKid_Hair_AP30AviatorHat",i:"UiOutfitHairAP30AviatorHat",t:"hair"},
+  3589738269:{n:"CharSkyKid_Prop_AP24WallPhotos_01",i:"UiOutfitPropAP24WallPhoto01",t:"prop"},
+  3590033004:{n:"CharSkyKid_Prop_SnowmanHolly",i:"UiOutfitNeckXmas",t:"prop"},
+  3591367253:{n:"NPC_AP24BellShoes",i:"",t:"body"},
+  3593293058:{n:"CharSkyKid_Body_Goth",i:"UiOutfitBodyGoth",t:"body"},
+  3594119491:{n:"CharSkyKid_Neck_AP01Pendant",i:"UiOutfitPendantAP05",t:"neck"},
+  3595485163:{n:"CharSkyKid_Hair_CallaLily",i:"UiOutfitHairCallaLily",t:"hair"},
+  3595700561:{n:"CharSkyKid_Prop_PillowXmas",i:"UiOutfitPropWinterPillow",t:"prop"},
+  3599231951:{n:"CharSkyNPC_Body_MaleCivilian",i:"",t:"body"},
+  3599986885:{n:"CharSkyKid_Face_None",i:"UiOutfitNone",t:"face"},
+  3602186896:{n:"CharSkyKid_Prop_SunlightSandcastleC",i:"UiOutfitPropSunlightSandcastleC",t:"prop"},
+  3603611889:{n:"CharSkyKid_Mask_AP31StarryStrokes",i:"UiWip",t:"mask"},
+  3603832124:{n:"CharSkyKid_Prop_Face_Seer",i:"UiOutfitFeetBalletFlats_Red",t:"hat"},
+  3607057365:{n:"CharSkyKid_Hair_Snowman",i:"",t:"hair"},
+  3612580918:{n:"CharSkyKid_Prop_DragonBoat",i:"UiOutfitPropDragonBoat",t:"prop"},
+  3613616928:{n:"CharSkyKid_Body_AP11GreenPajama_01",i:"UiOutfitBodyAP11GreenPajama",t:"body"},
+  3615674701:{n:"CharSkyKid_Prop_SunlightRamp",i:"UiOutfitPropSunlightRamp",t:"prop"},
+  3617250847:{n:"CharSkyKid_Prop_AP03Umbrella_01",i:"UiOutfitPropAP03UmbrellaA",t:"prop"},
+  3618964515:{n:"CharSkyKid_Prop_SunlightSandcastleB",i:"UiOutfitPropSunlightSandcastleB",t:"prop"},
+  3621553977:{n:"CharSkyKid_Prop_StoneKitchenStoveIceNe",i:"UiOutfitPropStoneKitchenStove",t:"prop"},
+  3622569633:{n:"CharSkyKid_Prop_InstrumentRack",i:"UiOutfitPropInstrumentRack",t:"prop"},
+  3622638528:{n:"CharSkyKid_Horn_CloudMusicHeadphones",i:"UiOutfitHornCloudMusicHeadphones",t:"horn"},
+  3623892047:{n:"CharSkyKid_Hair_AP15Jellyfish_01",i:"UiOutfitHairAP15Jellyfish",t:"hair"},
+  3624197084:{n:"CharSkyKid_Neck_AP24Pendant",i:"UiOutfitPendantAP24",t:"neck"},
+  3626103866:{n:"CharSkyKid_Wing_AP16Water",i:"UiOutfitCapeAP16Water",t:"wing"},
+  3634028466:{n:"CharSkyKid_Prop_AP03Umbrella_02",i:"UiOutfitPropAP03UmbrellaB",t:"prop"},
+  3635742134:{n:"CharSkyKid_Prop_SunlightSandcastleA",i:"UiOutfitPropSunlightSandcastleA",t:"prop"},
+  3638329901:{n:"CharSkyKid_Prop_ClosedAnnivLaptop",i:"UiOutfitPropClosedAnnivLaptop",t:"prop"},
+  3640483204:{n:"CharSkyKid_Prop_StoneKitchenCabinet",i:"UiOutfitPropStoneKitchenCabinet",t:"prop"},
+  3647861724:{n:"CharSkyKid_Prop_AP22Lamp",i:"UiOutfitPropAP22Lamp",t:"prop"},
+  3650806085:{n:"CharSkyKid_Prop_AP03Umbrella_03",i:"UiOutfitPropAP03UmbrellaC",t:"prop"},
+  3656368045:{n:"CharSkyKid_Mask_AP11Frog_01",i:"UiOutfitMaskAP11Frog",t:"mask"},
+  3659135953:{n:"CharSkyKid_Mask_ElderDusk",i:"UiOutfitMaskElderDusk",t:"face"},
+  3663390882:{n:"CharSkyKid_Mask_Basic",i:"UiOutfitMaskBasic",t:"mask"},
+  3664427114:{n:"CharSkyKid_Wing_ClassicTwo_Teal",i:"UiOutfitCapeTrim",t:"wing"},
+  3664994591:{n:"CharSkyKid_Hat_FriendshipBlackDuck",i:"UiOutfitHatFriendshipBlackDuck",t:"hat"},
+  3665959930:{n:"CharSkyKid_Feet_YetiBoots",i:"UiOutfitFeetYetiBoots",t:"feet"},
+  3668577427:{n:"CharSkyKid_Hair_ShortBobRound",i:"UiOutfitHairShortBobRound",t:"hair"},
+  3668846217:{n:"NPC_AP24BellOnly",i:"",t:"body"},
+  3669297372:{n:"CharSkyKid_Prop_SunlightSandcastleG",i:"UiOutfitPropSunlightSandcastleG",t:"prop"},
+  3672936969:{n:"CharSkyKid_Prop_SnowmanScarf",i:"UiOutfitPropSnowmanScarf",t:"prop"},
+  3680491919:{n:"CharSkyKid_Wing_AP24Bell",i:"UiOutfitCapeAP24Bell",t:"wing"},
+  3680499229:{n:"CharSkyKid_Horn_None",i:"UiOutfitNone",t:"horn"},
+  3684928532:{n:"CharSkyKid_Body_MageRobe",i:"UiOutfitBodyMageRobe",t:"body"},
+  3686074991:{n:"CharSkyKid_Prop_SunlightSandcastleF",i:"UiOutfitPropSunlightSandcastleF",t:"prop"},
+  3687773613:{n:"CharSkyKid_Prop_IceBathtubLarge",i:"UiOutfitPropStoneBathtubLarge",t:"prop"},
+  3691343236:{n:"CharSkyKid_Body_ClassicShortPants",i:"UiOutfitBodyClassicPants",t:"body"},
+  3691947440:{n:"CharSkyNPC_Body_MusicianRig",i:"",t:"body"},
+  3692695254:{n:"CharSkyKid_Prop_AP23DecorCup",i:"UiOutfitPropAP23DecorCup",t:"prop"},
+  3694334425:{n:"CharSkyKid_Mask_AP10Eyepatch_01",i:"UiOutfitMaskAP10Eyepatch",t:"mask"},
+  3696148119:{n:"CharSkyKid_Wing_AP10GreenCape_01",i:"UiOutfitCapeAP10GreenCape",t:"wing"},
+  3701136390:{n:"CharSkyKid_Body_MoonlightDress",i:"UiOutfitBodyMoonlightDress",t:"body"},
+  3701634531:{n:"CharSkyKid_Hair_AP20SlickBowlCut",i:"UiOutfitHairAP20SlickBowlCut",t:"hair"},
+  3702492309:{n:"CharSkyKid_Prop_TableBronze",i:"UiOutfitPropTableBronze",t:"prop"},
+  3702852610:{n:"CharSkyKid_Prop_SunlightSandcastleE",i:"UiOutfitPropSunlightSandcastleE",t:"prop"},
+  3709738516:{n:"CharSkyKid_Mask_AP13ScarB_01",i:"UiOutfitMaskAP13ScarB",t:"mask"},
+  3711594408:{n:"CharSkyKid_Hair_AP07Jellyfish_01",i:"UiOutfitHairAP07Jellyfish",t:"hair"},
+  3716657324:{n:"CharSkyKid_Mask_APActor_01",i:"UiOutfitMaskAP05Actor",t:"mask"},
+  3717712495:{n:"CharSkyKid_Wing_AP31Wheat",i:"UiOutfitCapeAP31Wheat",t:"wing"},
+  3719316709:{n:"CharSkyKid_Wing_PastryCloud",i:"UiOutfitCapePastryCloud",t:"wing"},
+  3719395356:{n:"CharSkyKid_Wing_Traveler_01",i:"UiOutfitCapePSTravelerRed",t:"wing"},
+  3719630229:{n:"CharSkyKid_Prop_SunlightSandcastleD",i:"UiOutfitPropSunlightSandcastleD",t:"prop"},
+  3721236258:{n:"CharSkyKid_Hair_ElderNight",i:"UiOutfitHairElderNight",t:"hair"},
+  3724487321:{n:"CharSkyKid_Horn_KizunaAi",i:"UiOutfitHornKizunaAi",t:"hat"},
+  3725406473:{n:"CharSkyKid_Wing_DarkRainbow",i:"UiOutfitCapeDarkRainbow",t:"wing"},
+  3729640004:{n:"NPC_AP25Tunic",i:"",t:"body"},
+  3732558756:{n:"CharSkyKid_Prop_MusicShell",i:"UiOutfitPropMusicShell",t:"prop"},
+  3738527580:{n:"CharSkyKid_Wing_AP11Wrinkled_01",i:"UiOutfitCapeAP11Wrinkled",t:"wing"},
+  3739209370:{n:"CharSkyKid_Prop_AnniversaryTrophyS_10",i:"UiOutfitPropAnniversaryTrophy",t:"prop"},
+  3740388568:{n:"CharSkyKid_Wing_AP04Child_01",i:"UiOutfitCapeAP04Child",t:"wing"},
+  3746116036:{n:"CharSkyKid_Face_PersonalityTGear",i:"UiOutfitFacePersonalityTGear",t:"face"},
+  3746783511:{n:"CharSkyKid_Prop_StoneStool",i:"UiOutfitPropStool",t:"prop"},
+  3749509272:{n:"CharSkyKid_Mask_AP14Happy_01",i:"UiOutfitMaskAP14Happy",t:"mask"},
+  3751258725:{n:"CharSkyKid_Prop_RugSmallSolid",i:"UiOutfitPropRugSmallSolid",t:"prop"},
+  3751864662:{n:"CharSkyKid_Body_AP17RaggedTunic",i:"UiOutfitBodyAP17RaggedTunic",t:"body"},
+  3759684304:{n:"CharSkyKid_Neck_PastryBow",i:"UiOutfitNeckPastryBow",t:"neck"},
+  3769340502:{n:"CharSkyKid_Prop_AP31PaintingFarm",i:"UiOutfitPropAP31PaintingFarm",t:"prop"},
+  3769728213:{n:"CharSkyKid_Wing_Traveler_02",i:"UiOutfitCapePSTravelerWhite",t:"wing"},
+  3772092866:{n:"CharSkyKid_Prop_NightBook",i:"UiOutfitPropNightBook",t:"prop"},
+  3777675530:{n:"CharSkyNPC_Body_DancerRig",i:"",t:"body"},
+  3779226149:{n:"CharSkyKid_Prop_AP04Bonfire",i:"UiOutfitPropAP04Bonfire",t:"prop"},
+  3783391418:{n:"CharSkyKid_Prop_AP30BirdPlush",i:"UiOutfitPropAP30BirdPlush",t:"prop"},
+  3789929787:{n:"CharSkyKid_Wing_Sparrow",i:"UiOutfitCapeSparrow",t:"wing"},
+  3791491815:{n:"CharSkyKid_Prop_Sparkler",i:"UiOutfitPropSparkler",t:"prop"},
+  3796947687:{n:"NPC_AP21LinenPants",i:"",t:"body"},
+  3800884691:{n:"CharSkyKid_Neck_None",i:"UiOutfitNone",t:"neck"},
+  3803802524:{n:"CharSkyKid_Mask_AP13FullBeard_01",i:"UiOutfitMaskAP13FullBeard",t:"mask"},
+  3809442297:{n:"CharSkyKid_Hat_AP24Wreath",i:"UiOutfitHatAP24Wreath",t:"hat"},
+  3810181932:{n:"CharSkyKid_Hat_CrystalHearts",i:"UiOutfitHatCrystalHearts",t:"hat"},
+  3812795131:{n:"CharSkyKid_Body_AP27Guard",i:"UiOutfitBodyAP27Guard",t:"body"},
+  3813675315:{n:"CharSkyKid_Prop_MuralWater",i:"UiMenuSpellWater",t:"prop"},
+  3813772970:{n:"CharSkyKid_Prop_AP25Cymbals",i:"UiOutfitPropAP25Cymbals",t:"prop"},
+  3818807855:{n:"CharSkyKid_Prop_ColorKiteTurtle",i:"UiOutfitPropColorKiteTurtle",t:"prop"},
+  3821532566:{n:"CharSkyKid_Wing_ClassicDiamonds",i:"UiOutfitCapeClassicDiamonds",t:"wing"},
+  3824207637:{n:"NPC_CivilianMaleShoulder",i:"",t:"wing"},
+  3824926188:{n:"CharSkyKid_Prop_AP27ShepherdStaff",i:"UiOutfitPropAP27ShepherdStaff",t:"prop"},
+  3827791978:{n:"NPC_AP24BellDress",i:"",t:"body"},
+  3830947937:{n:"CharSkyKid_Neck_AP24StripesScarf",i:"UiOutfitNeckAP24StripesScarf",t:"neck"},
+  3833103417:{n:"CharSkyKid_Body_BandUniform",i:"UiOutfitBodyBandUniform",t:"body"},
+  3837654839:{n:"CharSkyNPC_Body_AP14DancerSkirt_01",i:"",t:"body"},
+  3838528540:{n:"CharSkyKid_Neck_SunflowerTie",i:"UiOutfitNeckSunflowerTie",t:"neck"},
+  3840286276:{n:"CharSkyKid_Horn_AP26EarMuff",i:"UiOutfitHornAP26EarMuff",t:"horn"},
+  3844212672:{n:"CharSkyKid_Prop_IceKitchenDrawers",i:"UiOutfitPropStoneKitchenDrawers",t:"prop"},
+  3846767637:{n:"CharSkyKid_Hair_SunlightSurfer",i:"UiOutfitHairSunlightSurfer",t:"hair"},
+  3854957370:{n:"CharSkyKid_Mask_AP13Cracked_01",i:"UiOutfitMaskAP13Cracked",t:"mask"},
+  3855001923:{n:"CharSkyKid_Body_Witch",i:"UiOutfitBodyWitch",t:"body"},
+  3858960511:{n:"CharSkyKid_Hat_AP24BellRibbon",i:"UiOutfitHornAP24BellRibbon",t:"hat"},
+  3861349446:{n:"CharSkyKid_Prop_MarshmallowSet",i:"UiOutfitPropDOS22MarshmallowSet",t:"prop"},
+  3862190679:{n:"CharSkyNPC_Body_AP16OrangeLove",i:"",t:"body"},
+  3863666964:{n:"CharSkyKid_Prop_MuralMind",i:"UiMenuSpellMind",t:"prop"},
+  3868947248:{n:"CharSkyKid_Prop_ColorKiteManta",i:"UiOutfitPropColorKiteManta",t:"prop"},
+  3871711624:{n:"CharSkyKid_Prop_MuralDark",i:"UiMenuCurrencyColorBlackSymbol",t:"prop"},
+  3871911060:{n:"CharSkyKid_Prop_SunflowerLadder",i:"UiOutfitPropSunflowerLadder",t:"prop"},
+  3872219060:{n:"CharSkyKid_Prop_MusicShellOffice",i:"UiOutfitPropMusicShellOffice",t:"prop"},
+  3876501733:{n:"CharSkyKid_Neck_DragonTailWhite",i:"UiSocialJoinDragonDance",t:"neck"},
+  3876903238:{n:"CharSkyKid_Body_AP15LightCreature_01",i:"UiOutfitBodyAP15LightCreature",t:"body"},
+  3879001162:{n:"CharSkyKid_Prop_AP22WallPainting",i:"UiOutfitPropAP22WallPainting",t:"prop"},
+  3879569417:{n:"CharSkyKid_Prop_LoveBoat",i:"UiOutfitPropGondola",t:"prop"},
+  3883172759:{n:"NPC_LaborerMaleBody",i:"",t:"body"},
+  3885697879:{n:"CharSkyKid_Prop_ScreenBlue",i:"UiOutfitPropScreenBlue",t:"prop"},
+  3886634356:{n:"CharSkyKid_Horn_AP06Tassel",i:"UiOutfitHornAP06Tassel",t:"horn"},
+  3890031494:{n:"CharSkyKid_Prop_Steamer",i:"UiOutfitPropBoatRaceSteamer",t:"prop"},
+  3890058529:{n:"CharSkyNPC_Prop_Book",i:"",t:"prop"},
+  3890107548:{n:"CharSkyKid_Body_Rainbow_01",i:"UiOutfitBodyRainbow",t:"body"},
+  3894684459:{n:"CharSkyKid_Hat_BlueBow",i:"UiOutfitHatBlueBow",t:"hat"},
+  3896224849:{n:"CharSkyKid_Wing_FeastScarf",i:"UiOutfitCapeFeastScarf",t:"wing"},
+  3897923380:{n:"CharSkyKid_Wing_TGCWireframeEvergreen",i:"UiOutfitCapeTGCWireframeEvergreen",t:"wing"},
+  3899522921:{n:"CharSkyKid_Hat_AP25BlueRibbon",i:"UiOutfitHatAP25BlueRibbon",t:"hat"},
+  3901563792:{n:"NPC_AP31Sister",i:"UiWip",t:"body"},
+  3907395193:{n:"CharSkyKid_Body_BloomGreenTunic",i:"UiOutfitBodyBloomGreenTunic",t:"body"},
+  3911262457:{n:"CharSkyKid_Prop_MischiefCauldron",i:"UiOutfitPropMischiefCauldron",t:"prop"},
+  3911363147:{n:"CharSkyKid_Neck_KrillTie",i:"UiOutfitNeckKrillTie",t:"neck"},
+  3914935526:{n:"CharSkyKid_Prop_RugLargeCircle",i:"UiOutfitPropRugLargeCircle",t:"prop"},
+  3944655926:{n:"CharSkyKid_Prop_KrillCarpet",i:"UiOutfitPropDarkDragonCarpet",t:"prop"},
+  3952275244:{n:"CharSkyKid_Wing_AP06Layered_01",i:"UiOutfitCapeAP06LayeredA",t:"wing"},
+  3954012883:{n:"CharSkyKid_Prop_Camera_DroneUpgrade",i:"UiOutfitPropDroneCamera",t:"prop"},
+  3954884592:{n:"CharSkyKid_Prop_TreasureSeekersBanner",i:"UiMenuXTreasure",t:"prop"},
+  3958985394:{n:"CharSkyKid_Wing_AP26Heuke",i:"UiOutfitCapeAP26Heuke",t:"wing"},
+  3965413610:{n:"CharSkyKid_Mask_AP15DarkPlant_01",i:"UiOutfitMaskAP15DarkPlant",t:"mask"},
+  3978184428:{n:"CharSkyKid_Hair_AP21RoyalBun",i:"UiOutfitHairAP21RoyalBun",t:"hair"},
+  3979589429:{n:"CharSkyKid_Mask_AP14Focused_01",i:"UiOutfitMaskAP14Focused",t:"mask"},
+  3985580089:{n:"CharSkyKid_Wing_AP28CharmerCape",i:"UiOutfitCapeAP28Charmer",t:"wing"},
+  3986227568:{n:"CharSkyKid_Horn_RainbowPoppy_02",i:"UiOutfitHornRainbowPoppy02",t:"hat"},
+  3988556959:{n:"CharSkyNPC_Body_DirectorRig",i:"",t:"body"},
+  3991464090:{n:"CharSkyKid_Neck_AP26Pendant",i:"UiOutfitPendantAP26",t:"neck"},
+  3994256484:{n:"CharSkyKid_Prop_BirthdayCake_01",i:"UiOutfitPropBirthdayCakeS",t:"prop"},
+  3995121582:{n:"CharSkyKid_Hair_AP10FrontBraids_01",i:"UiOutfitHairAP10FrontBraids",t:"hair"},
+  3995763436:{n:"CharSkyKid_Mask_AP16CureForMe",i:"UiOutfitMaskAP16CureForMe",t:"mask"},
+  4001331221:{n:"CharSkyKid_Wing_ClassicTwo_Ancestor",i:"UiOutfitCapeTrim",t:"wing"},
+  4001389262:{n:"CharSkyKid_Prop_AP30ChallengeLantern",i:"UiOutfitPropLantern",t:"prop"},
+  4002608101:{n:"CharSkyKid_Wing_AP06Layered_02",i:"UiOutfitCapeAP06LayeredB",t:"wing"},
+  4004011364:{n:"CharSkyKid_Body_AP16OrangeLove",i:"UiOutfitBodyAP16OrangeLove",t:"body"},
+  4008449178:{n:"CharSkyKid_Prop_BalloonArch",i:"UiOutfitPropBalloonArch",t:"prop"},
+  4009091214:{n:"CharSkyKid_Wing_ClassicOne_Pink",i:"UiOutfitCape",t:"wing"},
+  4009626867:{n:"CharSkyKid_Prop_StoneWallMirror",i:"UiOutfitPropStoneWallMirror",t:"prop"},
+  4011103041:{n:"CharSkyKid_Neck_CrabBow",i:"UiOutfitNeckCrabBow",t:"neck"},
+  4011187760:{n:"CharSkyKid_Prop_MuralAir",i:"UiMenuSpellWind",t:"prop"},
+  4016950898:{n:"NPC_AP30PuffyDress",i:"",t:"body"},
+  4018773571:{n:"CharSkyKid_Prop_FriendshipDuckSofa",i:"UiOutfitPropFriendshipDuckSofa",t:"prop"},
+  4022233644:{n:"CharSkyKid_Neck_ShiguangScarf",i:"",t:"neck"},
+  4027811722:{n:"CharSkyKid_Prop_BirthdayCake_03",i:"UiOutfitPropBirthdayCakeL",t:"prop"},
+  4029946884:{n:"NPC_AP31TopSharpRed",i:"UiOutfitHairTopSharp",t:"hair"},
+  4031431925:{n:"CharSkyKid_Prop_DiscoLight",i:"UiOutfitPropDiscoLight",t:"prop"},
+  4032918033:{n:"CharSkyKid_Prop_TwinRibbonOrnament",i:"UiOutfitPropTwinRibbonOrnament",t:"prop"},
+  4036039271:{n:"CharSkyKid_Feet_YellowWellies",i:"UiOutfitFeetYellowWellies",t:"feet"},
+  4036560425:{n:"CharSkyKid_Horn_RainbowPoppy_01",i:"UiOutfitHornRainbowPoppy",t:"hat"},
+  4037336099:{n:"CharSkyKid_Horn_HeartSunglasses",i:"UiOutfitHornHeartSunglasses",t:"face"},
+  4038870504:{n:"CharSkyKid_Prop_Snowman",i:"UiOutfitPropDOW22Snowman",t:"prop"},
+  4039366130:{n:"CharSkyKid_Feet_AP20LongStraps",i:"UiOutfitFeetAP20LongStraps",t:"feet"},
+  4044589341:{n:"CharSkyKid_Prop_BirthdayCake_02",i:"UiOutfitPropBirthdayCakeM",t:"prop"},
+  4055513070:{n:"CharSkyKid_Hair_Beard",i:"UiOutfitHairBeard",t:"hair"},
+  4065041958:{n:"CharSkyKid_Prop_AP23WallPosterDuet",i:"UiOutfitPropAP23WallPosterDuet",t:"prop"},
+  4070169080:{n:"CharSkyKid_Body_LongPants",i:"UiOutfitBodyLongPants",t:"body"},
+  4070704730:{n:"CharSkyKid_Prop_AP23PlaceablePianoFancy",i:"UiOutfitPropAP23PianoFancy",t:"prop"},
+  4075433434:{n:"NPC_AP28MantaWhisperer",i:"",t:"body"},
+  4078911489:{n:"CharSkyNPC_Body_AP07CargoPants_01",i:"",t:"body"},
+  4079587922:{n:"CharSkyKid_Feet_AP24BellShoes",i:"UiOutfitFeetAP24BellShoes",t:"feet"},
+  4086661700:{n:"CharSkyKid_Body_LongSkinnyPants",i:"UiOutfitBodyLongSkinnyPants",t:"body"},
+  4087827384:{n:"CharSkyKid_Hair_WerewolfWitch",i:"UiOutfitHairWerewolfWitch",t:"hair"},
+  4094759137:{n:"CharSkyKid_Prop_AP24Tent",i:"UiOutfitPropAP24Tent",t:"prop"},
+  4100650486:{n:"CharSkyKid_Body_AP21RoyalDress",i:"UiOutfitBodyAP21RoyalDress",t:"body"},
+  4104507832:{n:"CharSkyKid_Wing_AP27Darkness",i:"UiOutfitCapeAP27Darkness",t:"wing"},
+  4106521599:{n:"CharSkyNPC_Body_MusicianRigGhost",i:"",t:"body"},
+  4119586669:{n:"CharSkyNPC_Body_QixiDress",i:"",t:"body"},
+  4123511998:{n:"CharSkyKid_Prop_TriumphFlagRain",i:"UiOutfitPropTriumphFlagRain",t:"prop"},
+  4130525092:{n:"CharSkyKid_Prop_SunflowerScreen",i:"UiOutfitPropSunflowerScreen",t:"prop"},
+  4132414494:{n:"CharSkyKid_Wing_AP12BlueWing_01",i:"UiOutfitCapeAP12BlueWing",t:"wing"},
+  4134419610:{n:"CharSkyKid_Hat_FeastFurHat",i:"UiOutfitHatFeastFurHat",t:"hat"},
+  4135571419:{n:"CharSkyKid_Wing_AP20Enchantment",i:"UiOutfitCapeAP20Enchantment",t:"wing"},
+  4136670535:{n:"NPC_AP31Artist",i:"UiWip",t:"body"},
+  4141534133:{n:"CharSkyNPC_Wing_KFCGrandpa",i:"UiOutfitCapeKFCGrandpa",t:"wing"},
+  4142790102:{n:"CharSkyKid_Body_AP25RolledSleeve",i:"UiOutfitBodyAP25RolledSleeve",t:"body"},
+  4144850092:{n:"CharSkyKid_Prop_StoneCoffeeTable",i:"UiOutfitPropStoneCoffeeTable",t:"prop"},
+  4144878506:{n:"CharSkyKid_Horn_AP27ManateeFins",i:"UiOutfitHornAP27ManateeFins",t:"horn"},
+  4145157063:{n:"CharSkyNPC_Body_FatLaborBug34174",i:"",t:"body"},
+  4145832489:{n:"CharSkyKid_Body_LongMonkPants",i:"UiOutfitBodyLongMonkPants",t:"body"},
+  4147463881:{n:"CharSkyKid_Hair_AP06ConeHat_01",i:"UiOutfitHairAP06ConeHat",t:"hair"},
+  4152249299:{n:"CharSkyKid_Hair_AP03Barrette_01",i:"UiOutfitHairAP03Barrette",t:"hair"},
+  4152353681:{n:"CharSkyKid_Body_AP27OldMan",i:"UiOutfitBodyAP27OldMan",t:"body"},
+  4157562857:{n:"CharSkyKid_Hair_Design01",i:"UiOutfitHairDesign01",t:"hair"},
+  4157919669:{n:"CharSkyKid_Prop_AP27ManateeFigurine",i:"UiOutfitPropAP27ManateeFigurine",t:"prop"},
+  4159379134:{n:"CharSkyKid_Wing_AP18FauxPelt",i:"UiOutfitCapeAP18FauxPelt",t:"wing"},
+  4161251844:{n:"CharSkyKid_Wing_AP31StrawHat",i:"UiOutfitCapeAP31StrawHat",t:"wing"},
+  4161779120:{n:"CharSkyKid_Hair_AP03Upstyle_01",i:"UiOutfitHairAP03Upstyle",t:"hair"},
+  4162320124:{n:"NPC_CivilianFemaleBody",i:"",t:"body"},
+  4166901385:{n:"CharSkyKid_Hair_Frantic",i:"UiOutfitHairFrantic",t:"hair"},
+  4167049644:{n:"CharSkyKid_Prop_MischiefBroom",i:"UiOutfitPropMischiefBroom",t:"prop"},
+  4167120338:{n:"CharSkyKid_Hat_AP31Postman",i:"UiOutfitHatAP31Postman",t:"hat"},
+  4167329804:{n:"CharSkyKid_Prop_RugSmallSolid_AP23Cellist",i:"UiOutfitPropRugSmallSolidAP23Cellist",t:"prop"},
+  4167389358:{n:"CharSkyKid_Body_AP26Gown",i:"UiOutfitBodyAP26Gown",t:"body"},
+  4167684785:{n:"CharSkyKid_Prop_SunflowerPillow",i:"UiOutfitPropSunflowerPlush",t:"prop"},
+  4171595851:{n:"CharSkyKid_Hat_SunflowerHeadband",i:"UiOutfitHatSunflowerHeadband",t:"hat"},
+  4174493120:{n:"CharSkyKid_Wing_AP08Turtle_01",i:"UiOutfitCapeAP08Turtle",t:"wing"},
+  4174653841:{n:"CharSkyKid_Prop_Harp_02",i:"UiOutfitPropReskinHarp",t:"prop"},
+  4175539233:{n:"CharSkyKid_Wing_AP15BabyManta_01",i:"UiOutfitCapeAP15BabyManta",t:"wing"},
+  4176666281:{n:"CharSkyKid_Hat_NatureWaterVeil",i:"UiOutfitHatNatureWaterVeil",t:"hat"},
+  4176974961:{n:"CharSkyKid_Mask_AP18Raccoon",i:"UiOutfitMaskAP18Raccoon",t:"mask"},
+  4177943566:{n:"CharSkyKid_Horn_AP13AcornHat_01",i:"UiOutfitHornAP13AcornHat",t:"hat"},
+  4178856893:{n:"CharSkyKid_Body_ClassicCivilian",i:"UiWip",t:"body"},
+  4180409510:{n:"CharSkyKid_Prop_AP30ChallengeBallDispenser",i:"UiOutfitPropAP30ChallengeBallDispenser",t:"prop"},
+  4181754095:{n:"CharSkyKid_Prop_SunflowerBarTable",i:"UiOutfitPropSunflowerBarTable",t:"prop"},
+  4186114166:{n:"CharSkyKid_Prop_AP24Clock",i:"UiOutfitPropAP24Clock",t:"prop"},
+  4191758612:{n:"CharSkyKid_Hair_AP19Skull",i:"UiOutfitHairAP19Skull",t:"hair"},
+  4195187952:{n:"CharSkyKid_Body_SunflowerSkirt",i:"UiOutfitBodySunflowerSkirt",t:"body"},
+  4196286465:{n:"CharSkyKid_Horn_BalloonCrown",i:"UiOutfitHornBalloonCrown",t:"hat"},
+  4196378836:{n:"CharSkyKid_Prop_AP02Bell_02",i:"UiOutfitPropAP02BellB",t:"prop"},
+  4197706078:{n:"CharSkyKid_Hair_AP10PotHat_01",i:"UiOutfitHairAP10PotHat",t:"hair"},
+  4198386154:{n:"CharSkyKid_Mask_AP18Bear",i:"UiOutfitMaskAP18Bear",t:"mask"},
+  4200042372:{n:"CharSkyKid_Prop_DecorPillowA",i:"UiOutfitPropDecorPillowA",t:"prop"},
+  4201698142:{n:"CharSkyKid_Horn_AP18Tusk",i:"UiOutfitHornAP18Tusk",t:"horn"},
+  4204389920:{n:"CharSkyKid_Wing_ClassicOne_TGCBlue",i:"UiOutfitCapeTGC",t:"wing"},
+  4208380331:{n:"CharSkyKid_Body_AP21SilkRaiment",i:"UiOutfitBodyAP21SilkRainment",t:"body"},
+  4214095179:{n:"NPC_SkinnyIntellectualBody",i:"",t:"body"},
+  4217919963:{n:"CharSkyKid_Hat_SunflowerHat",i:"UiOutfitHatSunflowerHat",t:"hat"},
+  4224515207:{n:"CharSkyKid_Prop_BloomSunflowerUmbrella",i:"UiOutfitPropBloomSunflowerUmbrella",t:"prop"},
+  4226158713:{n:"CharSkyKid_Prop_TriumphFlagDusk",i:"UiOutfitPropTriumphFlagDusk",t:"prop"},
+  4228619598:{n:"CharSkyKid_Mask_AP02Fox_01",i:"UiOutfitMaskAP02Fox",t:"mask"},
+  4231705121:{n:"CharSkyKid_Prop_AnniversaryMovieSeats",i:"UiOutfitPropAnniversaryMovieSeats",t:"prop"},
+  4235588648:{n:"CharSkyKid_Body_AP10Overalls_01",i:"UiOutfitBodyAP10Overalls",t:"body"},
+  4235697122:{n:"CharSkyKid_Feet_AP25BootShort",i:"UiOutfitFeetAP25BootShort",t:"feet"},
+  4236701988:{n:"CharSkyKid_Wing_ClassicOne_Crab",i:"UiOutfitCapeCrab",t:"wing"},
+  4243195909:{n:"CharSkyKid_Neck_Ocean_01",i:"UiOutfitNeckOcean",t:"neck"},
+  4246706221:{n:"CharSkyKid_Prop_IceConsoleTable",i:"UiOutfitPropConsoleTable",t:"prop"},
+  4246711693:{n:"CharSkyKid_Prop_AP02Bell_01",i:"UiOutfitPropAP02BellA",t:"prop"},
+  4247134782:{n:"CharSkyKid_Wing_ClassicTwo_Purple",i:"UiOutfitCapeTrim",t:"wing"},
+  4247878009:{n:"CharSkyKid_Mask_ElderRain_02",i:"UiOutfitMaskElderRain2",t:"face"},
+  4248068234:{n:"CharSkyKid_Prop_KizunaAiTVPillow",i:"UiOutfitPropTwinRibbonTV",t:"prop"},
+  4250375229:{n:"CharSkyKid_Prop_DecorPillowB",i:"UiOutfitPropDecorPillowB",t:"prop"},
+  4257679730:{n:"CharSkyKid_Prop_AP23Vanity",i:"UiOutfitPropAP23Vanity",t:"prop"},
+  4263557558:{n:"CharSkyKid_Mask_Crabula",i:"UiOutfitMaskCrabula",t:"mask"},
+  4264449179:{n:"CharSkyKid_Mask_NPC",i:"",t:"mask"},
+  4267756678:{n:"CharSkyKid_Mask_None",i:"UiOutfitMaskNone",t:"mask"},
+  4267976544:{n:"CharSkyKid_Wing_ClassicTwo_Pink",i:"UiOutfitCapeTrim",t:"wing"},
+  4272659714:{n:"CharSkyKid_Feet_AP17RaggedTunic",i:"UiOutfitFeetAP17RaggedTunic",t:"feet"},
+  4273954144:{n:"CharSkyKid_Horn_KFCGrandpa",i:"UiOutfitHornKFCGrandpa",t:"face"},
+  4274946012:{n:"CharSkyKid_Body_FortunePanelDress",i:"UiOutfitBodyFortunePanelDress",t:"body"},
+  4275257661:{n:"CharSkyKid_Hair_RockStar",i:"UiOutfitHairRockstar",t:"hair"},
+  4275358862:{n:"CharSkyKid_Hair_SpiderBun",i:"UiOutfitHairSpiderBun",t:"hair"},
+  4281186011:{n:"CharSkyKid_Horn_RainbowTassel_01",i:"UiOutfitHornRainbowTassel",t:"horn"},
+  4282682072:{n:"CharSkyKid_Hat_ColorBeret",i:"UiOutfitHatColorBeret",t:"hat"},
+  4282852965:{n:"CharSkyKid_Wing_ClassicOne_Black",i:"UiOutfitCape",t:"wing"},
+  4283498658:{n:"CharSkyKid_Body_AP31WorkerDress",i:"UiOutfitBodyAP31WorkerDress",t:"body"},
+  4284898649:{n:"CharSkyKid_Wing_FeastFluffyShawl",i:"UiOutfitCapeFeastFluffyShawl",t:"wing"},
+  4289316912:{n:"CharSkyKid_Prop_MischiefCat_02",i:"UiOutfitPropDOM22Cat",t:"prop"},
+  4289515375:{n:"CharSkyKid_Hair_AP13TattooBraids_01",i:"UiOutfitHairAP13TattooBraids",t:"hair"},
+  4290017146:{n:"CharSkyKid_Wing_ClassicOne_Yellow",i:"UiOutfitCape",t:"wing"},
+  4292293040:{n:"CharSkyKid_Wing_SeaTurtle_01",i:"UiOutfitCapeSeaTurtle",t:"wing"},
+  4294934699:{n:"CharSkyKid_Face_AP27NightElder",i:"UiWip",t:"face"}
+};
+
+</script>
+  <script>
+window.DYES_DB = {
+  "black":{h:0,s:0,v:35},
+  "black_black":{h:0,s:0,v:17},
+  "black_blue":{h:213,s:27,v:40},
+  "black_cyan":{h:180,s:44,v:46},
+  "black_green":{h:86,s:26,v:36},
+  "black_magenta":{h:302,s:38,v:43},
+  "black_red":{h:3,s:38,v:42},
+  "black_white":{h:0,s:0,v:45},
+  "black_yellow":{h:43,s:60,v:40},
+  "blue":{h:211,s:38,v:70},
+  "blue_black":{h:211,s:46,v:48},
+  "blue_blue":{h:211,s:46,v:56},
+  "blue_cyan":{h:204,s:50,v:61},
+  "blue_green":{h:198,s:36,v:61},
+  "blue_magenta":{h:258,s:27,v:57},
+  "blue_red":{h:236,s:25,v:65},
+  "blue_white":{h:213,s:21,v:65},
+  "blue_yellow":{h:170,s:33,v:61},
+  "cyan":{h:180,s:30,v:75},
+  "cyan_black":{h:180,s:26,v:58},
+  "cyan_blue":{h:199,s:35,v:74},
+  "cyan_cyan":{h:180,s:52,v:68},
+  "cyan_green":{h:172,s:57,v:62},
+  "cyan_magenta":{h:199,s:19,v:72},
+  "cyan_red":{h:233,s:10,v:64},
+  "cyan_white":{h:180,s:19,v:78},
+  "cyan_yellow":{h:173,s:38,v:70},
+  "green":{h:82,s:32,v:58},
+  "green_black":{h:82,s:59,v:41},
+  "green_blue":{h:143,s:29,v:57},
+  "green_cyan":{h:164,s:40,v:55},
+  "green_green":{h:83,s:55,v:48},
+  "green_magenta":{h:41,s:11,v:57},
+  "green_red":{h:46,s:80,v:56},
+  "green_white":{h:86,s:26,v:64},
+  "green_yellow":{h:70,s:46,v:58},
+  "magenta":{h:302,s:27,v:68},
+  "magenta_black":{h:302,s:50,v:50},
+  "magenta_blue":{h:288,s:37,v:51},
+  "magenta_cyan":{h:261,s:14,v:70},
+  "magenta_green":{h:318,s:16,v:62},
+  "magenta_magenta":{h:302,s:27,v:68},
+  "magenta_red":{h:293,s:32,v:57},
+  "magenta_white":{h:302,s:19,v:70},
+  "magenta_yellow":{h:339,s:24,v:74},
+  "none":{h:0,s:0,v:50},
+  "red":{h:4,s:53,v:57},
+  "red_black":{h:2,s:54,v:49},
+  "red_blue":{h:302,s:30,v:60},
+  "red_cyan":{h:5,s:15,v:55},
+  "red_green":{h:24,s:62,v:53},
+  "red_magenta":{h:333,s:45,v:60},
+  "red_red":{h:5,s:68,v:54},
+  "red_white":{h:1,s:32,v:67},
+  "red_yellow":{h:22,s:55,v:68},
+  "white":{h:0,s:0,v:65},
+  "white_black":{h:0,s:0,v:55},
+  "white_blue":{h:214,s:19,v:76},
+  "white_cyan":{h:180,s:9,v:76},
+  "white_green":{h:88,s:19,v:71},
+  "white_magenta":{h:302,s:16,v:74},
+  "white_red":{h:1,s:29,v:74},
+  "white_white":{h:0,s:0,v:85},
+  "white_yellow":{h:39,s:28,v:86},
+  "yellow":{h:42,s:46,v:73},
+  "yellow_black":{h:44,s:53,v:55},
+  "yellow_blue":{h:89,s:46,v:64},
+  "yellow_cyan":{h:61,s:30,v:74},
+  "yellow_green":{h:61,s:46,v:67},
+  "yellow_magenta":{h:23,s:28,v:71},
+  "yellow_red":{h:25,s:61,v:80},
+  "yellow_white":{h:41,s:46,v:91},
+  "yellow_yellow":{h:43,s:88,v:73}
+};
+
+</script>
+  <script>
+/**
+ * 光遇物品中文名称映射
+ * 数据来源: majiangla.space API (社区投票中文名称)
+ * 共 402 个物品名称
+ */
+
+window.NAMES_CN = {
+  "UiMenuBuffBoat":"纸船",
+  "UiOutfitBodyAP04CozyPants":"白棉裤",
+  "UiOutfitBodyAP05DancerPants":"灯笼裤",
+  "UiOutfitBodyAP05JugglerPants":"搓澡巾",
+  "UiOutfitBodyAP07CargoPants":"工装裤",
+  "UiOutfitBodyAP08BaggyPants":"武士裤",
+  "UiOutfitBodyAP10Overalls":"背带裤",
+  "UiOutfitBodyAP15LightCreature":"鳐鲲长袍",
+  "UiOutfitBodyAnnivBeigeSuit":"西装裤",
+  "UiOutfitBodyDarkRainbow":"暗黑武士裤",
+  "UiOutfitBodyFortunePanelDress":"马面裙",
+  "UiOutfitBodyFriendshipDuck":"鸭鸭上衣",
+  "UiOutfitBodySwimTrunks":"夏之日短裤",
+  "UiOutfitCape":"各色斗篷",
+  "UiOutfitCapeAP02Fur":"白绒斗篷",
+  "UiOutfitCapeAP02Tail":"红绒斗篷",
+  "UiOutfitCapeAP03Biolum":"幽兰斗篷",
+  "UiOutfitCapeAP03Petal":"兰花斗篷",
+  "UiOutfitCapeAP04Adult":"黑金",
+  "UiOutfitCapeAP04Child":"红金",
+  "UiOutfitCapeAP04Elder":"白金",
+  "UiOutfitCapeAP05Director":"白鸟斗篷",
+  "UiOutfitCapeAP05Juggler":"蔚蓝斗篷",
+  "UiOutfitCapeAP06LayeredA":"华丽斗篷",
+  "UiOutfitCapeAP06LayeredB":"荒原斗篷",
+  "UiOutfitCapeAP06Tassel":"红金斗篷",
+  "UiOutfitCapeAP06Trim":"紫金斗篷",
+  "UiOutfitCapeAP07Aloha":"印花斗篷",
+  "UiOutfitCapeAP07Butterfly":"蝴蝶斗篷",
+  "UiOutfitCapeAP07Manta":"遥鲲斗篷",
+  "UiOutfitCapeAP07Shell":"花瓣斗篷",
+  "UiOutfitCapeAP08Bat":"紫蝙斗篷",
+  "UiOutfitCapeAP08Turtle":"蓝海龟斗",
+  "UiOutfitCapeAP09Robe":"道袍",
+  "UiOutfitCapeAP11GreenCoat":"小王子星球斗篷",
+  "UiOutfitCapeAP11HeavyFur":"绒边斗篷",
+  "UiOutfitCapeAP11Scarf":"小王子围巾斗",
+  "UiOutfitCapeAP11Tattered":"破洞斗篷",
+  "UiOutfitCapeAP11Uniform":"高领斗篷",
+  "UiOutfitCapeAP11Wrinkled":"黑灰斗篷",
+  "UiOutfitCapeAP13Coat":"军大衣",
+  "UiOutfitCapeAP13LeatherScales":"舰长斗篷",
+  "UiOutfitCapeAP13NobleCloak":"潜海季毕业斗篷",
+  "UiOutfitCapeAP13Shawl":"潜海季流苏斗篷",
+  "UiOutfitCapeAP13Shoulder":"鱼鳞斗篷",
+  "UiOutfitCapeAP14Jester":"双色斗篷",
+  "UiOutfitCapeAP14TatteredScarf":"侧边红斗篷",
+  "UiOutfitCapeAP14Tuxedo":"燕尾斗篷",
+  "UiOutfitCapeAP16ButterflyBlue":"欧若拉斗篷",
+  "UiOutfitCapeAP16ButterflyYellow":"欧若拉之翼",
+  "UiOutfitCapeAP16Water":"花瓣领斗",
+  "UiOutfitCapeAP16Wind":"展翅圆环",
+  "UiOutfitCapeAP18FauxPelt":"黑鸦斗篷",
+  "UiOutfitCapeAP18FurryGuard":"绒毛斗篷",
+  "UiOutfitCapeAP18RaccoonTail":"小浣熊斗篷",
+  "UiOutfitCapeAP19Poncho":"旁乔斗篷",
+  "UiOutfitCapeAP20Maypole":"五朔彩带斗篷",
+  "UiOutfitCapeAP21Deer":"九色鹿季花瓣斗",
+  "UiOutfitCapeAP21KingCloak":"国王斗篷",
+  "UiOutfitCapeAP22Designer":"盾牌斗篷",
+  "UiOutfitCapeAP24Arms":"姆明斗篷",
+  "UiOutfitCapeAP25DyeCloth":"染色季斗篷",
+  "UiOutfitCapeAP27NightElder":"双星季毕业礼",
+  "UiOutfitCapeAP29LightStrands":"织光季毕业礼",
+  "UiOutfitCapeAP31Starry":"星空斗篷",
+  "UiOutfitCapeAP31StrawHat":"农民帽",
+  "UiOutfitCapeBat":"蝙蝠斗",
+  "UiOutfitCapeBlossom":"樱花斗篷",
+  "UiOutfitCapeCobweb":"蜘蛛斗",
+  "UiOutfitCapeCrabula":"吸血鬼伯爵斗篷",
+  "UiOutfitCapeDOM22Cat":"猫猫",
+  "UiOutfitCapeDarkRainbow":"黑色绚彩斗",
+  "UiOutfitCapeDesign01":"青山落拓斗篷",
+  "UiOutfitCapeFeastFluffyShawl":"小棉衣",
+  "UiOutfitCapeFeastScarf":"蓝色围巾",
+  "UiOutfitCapeFish":"锦鲤",
+  "UiOutfitCapeFortune":"铜钱",
+  "UiOutfitCapeFortuneDragon":"金麟",
+  "UiOutfitCapeFortuneHorse":"马年",
+  "UiOutfitCapeFortuneSnake":"铜钱",
+  "UiOutfitCapeFriendshipDuck":"小黄鸭雨衣",
+  "UiOutfitCapeKizunaAi":"绊爱",
+  "UiOutfitCapeNone":"隐形斗篷",
+  "UiOutfitCapeOcean":"海洋斗",
+  "UiOutfitCapePSTravelerRed":"风之旅人",
+  "UiOutfitCapePSTravelerWhite":"白色风之旅人",
+  "UiOutfitCapePastryCloud":"玉桂狗斗篷",
+  "UiOutfitCapeRainbow":"彩虹",
+  "UiOutfitCapeRaven":"乌鸦",
+  "UiOutfitCapeRibbonBow":"中国结",
+  "UiOutfitCapeRosePattern":"玫瑰",
+  "UiOutfitCapeSanta":"红棉",
+  "UiOutfitCapeSeaFoam":"海洋",
+  "UiOutfitCapeSnowflake":"瑞雪斗篷",
+  "UiOutfitCapeSpiderWeb":"蜘蛛斗",
+  "UiOutfitCapeSprout":"绿芽斗篷",
+  "UiOutfitCapeSunlightTowelBlue":"蓝色毛毯",
+  "UiOutfitCapeSunlightTowelPink":"粉色毛毯",
+  "UiOutfitCapeSunlightTowelYellow":"Yellow毛巾",
+  "UiOutfitCapeTGC":"TGC斗篷",
+  "UiOutfitCapeTGCHoodie":"五周年斗篷",
+  "UiOutfitCapeTGCWireframe":"五周年线框斗篷",
+  "UiOutfitCapeTGCWireframeEvergreen":"线框斗篷",
+  "UiOutfitCapeTreasureCoin":"螃蟹币",
+  "UiOutfitCapeTrim":"各色二级斗",
+  "UiOutfitCapeTriumphIce":"晶翼斗篷",
+  "UiOutfitCapeTulip":"郁金香斗篷",
+  "UiOutfitCapeWinterElder":"白金棉",
+  "UiOutfitCapeWisteria":"紫藤花斗篷",
+  "UiOutfitFaceAP28RoundGlasses":"迁徙季圆框",
+  "UiOutfitFacePizzahut":"必胜客披萨面饰",
+  "UiOutfitFeetAuroraSneakers":"足力健",
+  "UiOutfitFeetBunnySlippers":"兔子拖鞋",
+  "UiOutfitFeetOreoSlipper":"七周年奥利奥拖鞋",
+  "UiOutfitHairAP04Ribbon":"蝴蝶结",
+  "UiOutfitHairAP05Director":"白鸟",
+  "UiOutfitHairAP06Pigtails":"粗辫",
+  "UiOutfitHairAP06Turban":"咖喱",
+  "UiOutfitHairAP07Balding":"地中海",
+  "UiOutfitHairAP07BowlCut":"正太",
+  "UiOutfitHairAP07Braid":"书虫",
+  "UiOutfitHairAP07Jellyfish":"水母头",
+  "UiOutfitHairAP07Undercut":"总裁",
+  "UiOutfitHairAP08DoubleBun":"丫鬟头",
+  "UiOutfitHairAP08Ponytail":"高马尾",
+  "UiOutfitHairAP08ShortDreads":"脏辫",
+  "UiOutfitHairAP09BambooHat":"箬笠",
+  "UiOutfitHairAP09Hat":"明制帽",
+  "UiOutfitHairAP09MultiBuns":"郡主头",
+  "UiOutfitHairAP10FrontBraids":"绿丝带",
+  "UiOutfitHairAP10LongBangs":"斜太",
+  "UiOutfitHairAP10PotHat":"小锅盖",
+  "UiOutfitHairAP10StrawCrown":"花环长发",
+  "UiOutfitHairAP11LongWavy":"虚荣",
+  "UiOutfitHairAP11Prince":"小王子发型",
+  "UiOutfitHairAP11UniformHat":"军帽",
+  "UiOutfitHairAP12Goggles":"领航",
+  "UiOutfitHairAP12RuffledShort":"鸟语",
+  "UiOutfitHairAP14TuftedDirector":"白枭",
+  "UiOutfitHairAP15Krill":"冥主",
+  "UiOutfitHairAP16Water":"洛神",
+  "UiOutfitHairAP16Wind":"爱神",
+  "UiOutfitHairAP17Genius":"失孤",
+  "UiOutfitHairAP18MediumBob":"狼尾",
+  "UiOutfitHairAP18SlickBack":"逍遥",
+  "UiOutfitHairAP21FancyUpdo":"画灵",
+  "UiOutfitHairAP27HelmetPlumed":"小兵",
+  "UiOutfitHairAP30HighPonytail":"贵族",
+  "UiOutfitHairAP30TaperDirector":"簇羽",
+  "UiOutfitHairAP31AlmondBlossom":"杏花",
+  "UiOutfitHairBackLong":"禁阁长发",
+  "UiOutfitHairBlossom":"樱花",
+  "UiOutfitHairBlueHare":"兔子",
+  "UiOutfitHairBraidBack":"冲天辫",
+  "UiOutfitHairBraidSide":"马尾",
+  "UiOutfitHairBraidSideSmall":"初始",
+  "UiOutfitHairBraidTwo":"羊角辫",
+  "UiOutfitHairBun":"一撮毛",
+  "UiOutfitHairDOM22Cat":"猫猫",
+  "UiOutfitHairElderBro":"卡卡",
+  "UiOutfitHairElderDay":"小飞象",
+  "UiOutfitHairElderDusk":"龙骨",
+  "UiOutfitHairElderManta":"鲲翼",
+  "UiOutfitHairElderNight":"指甲盖",
+  "UiOutfitHairElderRain":"雨妈",
+  "UiOutfitHairElderSis":"白菇",
+  "UiOutfitHairElf":"林克",
+  "UiOutfitHairFish":"锦鲤头",
+  "UiOutfitHairFortunePonytail":"韩信",
+  "UiOutfitHairFrantic":"疯帽",
+  "UiOutfitHairFriendshipDuck":"鸭鸭",
+  "UiOutfitHairKizunaAiPink":"爱酱",
+  "UiOutfitHairKizunaAiRed":"爱哥",
+  "UiOutfitHairLongBob":"雨林长发",
+  "UiOutfitHairMeteorPigtails":"双马尾",
+  "UiOutfitHairMoonlightUpdo":"嫦娥",
+  "UiOutfitHairNone":"光头",
+  "UiOutfitHairPSTravelerRed":"风之旅人",
+  "UiOutfitHairPSTravelerWhite":"白色风之旅人",
+  "UiOutfitHairPurpleBraids":"蛊师",
+  "UiOutfitHairQixiTwoBraid":"七夕麻花",
+  "UiOutfitHairRainbowHat":"彩虹帽",
+  "UiOutfitHairRoseBraid":"玫瑰",
+  "UiOutfitHairSantaHat":"圣诞帽",
+  "UiOutfitHairShortBob":"呆菇",
+  "UiOutfitHairShortBobRound":"学生头",
+  "UiOutfitHairShoulderLong":"禁阁及肩长发",
+  "UiOutfitHairSpider":"蜘蛛",
+  "UiOutfitHairSpiderBun":"蜘蛛精",
+  "UiOutfitHairSunlightSurfer":"蔡徐坤",
+  "UiOutfitHairTopOneSideL":"香蕉",
+  "UiOutfitHairTopOneSideM":"斜刘海",
+  "UiOutfitHairTopOneSideS":"斜毛",
+  "UiOutfitHairTopTwoKnot":"小揪揪",
+  "UiOutfitHairTopTwoKnotBig":"大揪揪",
+  "UiOutfitHairTreasureBandanaLong":"海盗",
+  "UiOutfitHairTwoTails":"麻花",
+  "UiOutfitHairWerewolfWitch":"女巫",
+  "UiOutfitHairWitch":"女巫",
+  "UiOutfitHairWitchHat":"巫师",
+  "UiOutfitHatAP24ClassicEars":"姆明耳朵",
+  "UiOutfitHatAP27ManateeChibi":"海牛",
+  "UiOutfitHatEggyPartyGuideHat":"向导帽",
+  "UiOutfitHatFriendshipBlackDuck":"黑鸭",
+  "UiOutfitHatFriendshipMiniDuck":"小黄鸭",
+  "UiOutfitHatMischiefCatEars":"万圣节猫耳朵",
+  "UiOutfitHatPersonalityPaintbrush":"黄蝴蝶结发带",
+  "UiOutfitHatPersonalityPuppyEars":"小狗耳朵",
+  "UiOutfitHornAP04EarMuffs":"红耳机",
+  "UiOutfitHornAP06Tassel":"耳坠",
+  "UiOutfitHornAP13AcornHat":"栗子帽",
+  "UiOutfitHornAP15Butterfly":"小蝴蝶",
+  "UiOutfitHornAP16MoonStar":"星月发饰",
+  "UiOutfitHornAP19Straw":"护林员面饰",
+  "UiOutfitHornAP21Deer":"九色鹿鹿角头饰",
+  "UiOutfitHornAP27KrillHorns":"冥龙角",
+  "UiOutfitHornAP27ManateeFins":"海牛耳朵",
+  "UiOutfitHornBalloonCrab":"螃蟹气球",
+  "UiOutfitHornBalloonCrown":"皇冠气球",
+  "UiOutfitHornBalloonJellyfish":"水母气球",
+  "UiOutfitHornBalloonKrill":"小狗气球",
+  "UiOutfitHornBalloonManta":"鳐鲲气球",
+  "UiOutfitHornBirthdayHat01":"一周年派对帽",
+  "UiOutfitHornBirthdayHat02":"二周年贝雷帽",
+  "UiOutfitHornBirthdayHat06":"六周年皇冠帽",
+  "UiOutfitHornBunny":"玉兔头饰",
+  "UiOutfitHornCloudMusicHeadphones":"冈易云耳机",
+  "UiOutfitHornCoral":"珊瑚礁",
+  "UiOutfitHornCursorHairpin":"PC端箭头",
+  "UiOutfitHornElk":"鹿角",
+  "UiOutfitHornFlameSunglasses":"火焰墨镜",
+  "UiOutfitHornFlowerCrown":"花环",
+  "UiOutfitHornHeartBeret":"贝雷帽",
+  "UiOutfitHornHeartSunglasses":"爱心墨镜",
+  "UiOutfitHornHeartpin":"合服头饰",
+  "UiOutfitHornKizunaAi":"晃悠悠",
+  "UiOutfitHornLaurel":"桂冠",
+  "UiOutfitHornMoonEarring":"满月耳环",
+  "UiOutfitHornMoonlightFlower":"桂花发饰",
+  "UiOutfitHornMusicNote":"音乐会",
+  "UiOutfitHornNatureFins":"鱼鳍",
+  "UiOutfitHornOrange":"小橘子",
+  "UiOutfitHornOreoHat":"奥利奥发箍",
+  "UiOutfitHornRainbowHeadphones":"彩虹耳机",
+  "UiOutfitHornShell":"贝壳发饰",
+  "UiOutfitHornSnowflake":"雪花发饰",
+  "UiOutfitHornSummerHat":"遮阳帽",
+  "UiOutfitHornTopHat":"礼帽",
+  "UiOutfitHornWitchHat":"巫师帽",
+  "UiOutfitMaskAP02Deer":"鹿头",
+  "UiOutfitMaskAP02Fox":"红狐狸",
+  "UiOutfitMaskAP02Weasel":"黄鼠狼面具",
+  "UiOutfitMaskAP08Wolf":"阿努",
+  "UiOutfitMaskAP19Blindfold":"眼罩",
+  "UiOutfitMaskAP27Ruler":"国王",
+  "UiOutfitMaskChildrenWhiteEyelash":"六一矮人面具",
+  "UiOutfitMaskNone":"黑脸面具",
+  "UiOutfitMaskRedFace":"红脸蛋",
+  "UiOutfitNeckAP12Scales":"毛领",
+  "UiOutfitNeckAP24StripesScarf":"姆明围巾",
+  "UiOutfitNone":"无",
+  "UiOutfitPendantAP02":"感恩季项链",
+  "UiOutfitPendantAP03":"追光季项链",
+  "UiOutfitPendantAP04":"归属季项链",
+  "UiOutfitPendantAP05":"音韵季",
+  "UiOutfitPendantAP06":"魔fa季项链",
+  "UiOutfitPendantAP07":"圣岛季项链",
+  "UiOutfitPendantAP08":"预言季项链",
+  "UiOutfitPendantAP09":"梦想季项链",
+  "UiOutfitPendantAP10":"集结季项链",
+  "UiOutfitPendantAP11":"小王子季项链",
+  "UiOutfitPendantAP12":"风行季项链",
+  "UiOutfitPendantAP13":"潜海季项链",
+  "UiOutfitPendantAP14":"表演季项链",
+  "UiOutfitPendantAP15":"破晓季项链",
+  "UiOutfitPendantAP16":"欧若拉季项链",
+  "UiOutfitPendantAP17":"追忆季项链",
+  "UiOutfitPendantAP18":"夜行季项链",
+  "UiOutfitPendantAP19":"拾光季项链",
+  "UiOutfitPendantAP20":"归巢季项链",
+  "UiOutfitPendantAP21":"九色鹿季项链",
+  "UiOutfitPendantAP22":"筑巢季项链",
+  "UiOutfitPendantAP23":"二重奏季项链",
+  "UiOutfitPendantAP24":"姆明季项链",
+  "UiOutfitPendantAP25":"彩染季项链",
+  "UiOutfitPendantAP26":"青鸟季项链",
+  "UiOutfitPendantAP27":"双星季项链",
+  "UiOutfitPendantAP28":"迁徒季项链",
+  "UiOutfitPendantAP29":"织光季项链",
+  "UiOutfitPendantAP30":"狂欢季项链",
+  "UiOutfitPendantAP31":"致梵高季项链",
+  "UiOutfitPropAP02BellA":"手摇铃",
+  "UiOutfitPropAP02BellB":"手摇钟",
+  "UiOutfitPropAP03LongFlute":"笛子",
+  "UiOutfitPropAP03PanFlute":"排箫",
+  "UiOutfitPropAP03UmbrellaA":"紫色大伞",
+  "UiOutfitPropAP03UmbrellaB":"追光季大伞",
+  "UiOutfitPropAP03UmbrellaC":"透明大伞",
+  "UiOutfitPropAP04Bonfire":"篝火",
+  "UiOutfitPropAP04Guitar":"吉他",
+  "UiOutfitPropAP04Ukulele":"尤克里里",
+  "UiOutfitPropAP05Piano":"高音钢琴",
+  "UiOutfitPropAP05Xylophone":"木琴",
+  "UiOutfitPropAP07HandPan":"手碟",
+  "UiOutfitPropAP08Brazier":"火盆",
+  "UiOutfitPropAP08Dundun":"手拍",
+  "UiOutfitPropAP09Lute":"琵琶",
+  "UiOutfitPropAP10Bugle":"集结小号",
+  "UiOutfitPropAP10Hammock":"吊床",
+  "UiOutfitPropAP10Spotlight":"灯",
+  "UiOutfitPropAP11Fox":"狐狸玩偶",
+  "UiOutfitPropAP11Rose":"小王子玫瑰",
+  "UiOutfitPropAP11Star":"星星灯",
+  "UiOutfitPropAP12Kalimba":"拇指琴",
+  "UiOutfitPropAP14Guitar":"电吉他",
+  "UiOutfitPropAP16Microphone":"欧若拉之声",
+  "UiOutfitPropAP17Crab":"螃蟹玩偶",
+  "UiOutfitPropAP17Manta":"鳐鲲玩偶",
+  "UiOutfitPropAP18Ocarina":"鲲埙",
+  "UiOutfitPropAP19Camera":"相机",
+  "UiOutfitPropAP19UltimateCamera":"时光季毕业相机",
+  "UiOutfitPropAP23CelloBasic":"大提琴",
+  "UiOutfitPropAP23PianoBasic":"台式钢琴",
+  "UiOutfitPropAP23PianoFancy":"二重奏季毕业三角钢琴",
+  "UiOutfitPropAP24ClassicPlush":"姆明玩偶",
+  "UiOutfitPropAP24Harmonica":"口风琴",
+  "UiOutfitPropAP24Tent":"姆明帐篷",
+  "UiOutfitPropAP24Umbrella":"姆明季红伞",
+  "UiOutfitPropAP26TreePerch":"树杈杈",
+  "UiOutfitPropAP27ManateePlush":"海牛玩偶",
+  "UiOutfitPropAP27Shield":"盾牌",
+  "UiOutfitPropAP30ChallengeBouncePad":"一级蹦床",
+  "UiOutfitPropAP30ChallengeBouncePad2":"二级蹦床",
+  "UiOutfitPropAP30ChallengeBouncePad3":"三级蹦床",
+  "UiOutfitPropAnniversaryCarpet":"六周年地毯",
+  "UiOutfitPropAnniversaryClapboard":"场记板",
+  "UiOutfitPropAnniversaryPopcorn":"爆米花",
+  "UiOutfitPropAnniversaryTrophy":"星光奖奖杯",
+  "UiOutfitPropBeachBall":"沙滩球",
+  "UiOutfitPropBeachRecliner":"躺椅",
+  "UiOutfitPropBirthdayCakeL":"双层蛋糕",
+  "UiOutfitPropBirthdayCakeM":"蛋糕",
+  "UiOutfitPropBirthdayCakeS":"一块蛋糕",
+  "UiOutfitPropBirthdayOreo":"奥利奥玩偶",
+  "UiOutfitPropBoatRaceHammock":"粽叶吊床",
+  "UiOutfitPropBoatRaceSteamer":"蒸笼",
+  "UiOutfitPropChair":"桌子",
+  "UiOutfitPropClosedAnnivLaptop":"笔记本电脑",
+  "UiOutfitPropCloudMusicTable":"音乐桌",
+  "UiOutfitPropCompetitionTorch":"火炬",
+  "UiOutfitPropCrabbitPortal":"爱丽丝小门",
+  "UiOutfitPropDOF23Umbrella":"祥云瑞气纸伞",
+  "UiOutfitPropDOM22Cat":"皮皮猫玩偶",
+  "UiOutfitPropDOS22MarshmallowSet":"棉花糖",
+  "UiOutfitPropDOS22Tent":"帐篷",
+  "UiOutfitPropDarkDragonCarpet":"冥龙地毯",
+  "UiOutfitPropDrum":"雨林小鼓",
+  "UiOutfitPropFireworks":"烟花棒",
+  "UiOutfitPropFortuneFan":"春节扇子",
+  "UiOutfitPropHarp":"竖琴",
+  "UiOutfitPropHeartPlush":"同心节抱枕",
+  "UiOutfitPropHorn":"暮土号角",
+  "UiOutfitPropJarBubbleMachine":"泡泡机",
+  "UiOutfitPropJenovaFan":"小陈扇子",
+  "UiOutfitPropLilyUmbrella":"荷叶雨伞",
+  "UiOutfitPropMantaFloat":"游泳圈",
+  "UiOutfitPropMeteorHeart":"紫水晶",
+  "UiOutfitPropOcarina":"陶笛",
+  "UiOutfitPropPastryPlush":"玉桂狗玩偶",
+  "UiOutfitPropPastryTeaTable":"大耳狗双人茶桌",
+  "UiOutfitPropPiano":"钢琴",
+  "UiOutfitPropPizzahut":"KFC披萨盒",
+  "UiOutfitPropPlaceableRace":"竞速门",
+  "UiOutfitPropQixiUmbrella":"飞鸟纸伞",
+  "UiOutfitPropReskinAP14Guitar":"电贝斯",
+  "UiOutfitPropReskinGuitar":"白吉他",
+  "UiOutfitPropReskinHandPan":"凯旋手碟",
+  "UiOutfitPropReskinHarp":"雏鸟之琴",
+  "UiOutfitPropSaxophone":"萨克斯",
+  "UiOutfitPropScepterWand":"烟花节烟花棒",
+  "UiOutfitPropSkyArtBook":"美术集",
+  "UiOutfitPropSkyStoryBook":"美术集2",
+  "UiOutfitPropSkykidPlushie":"小萌新玩偶",
+  "UiOutfitPropSnowBallMittens":"手套",
+  "UiOutfitPropSummerUmbrella":"夏日阳伞",
+  "UiOutfitPropSunflower":"向阳花花盆",
+  "UiOutfitPropSunlightProjector":"海洋灯",
+  "UiOutfitPropTea":"茶杯",
+  "UiOutfitPropTeaTable":"茶桌",
+  "UiOutfitPropTreasureShovel":"铲子",
+  "UiOutfitPropTwinRibbonTV":"大铁头",
+  "UiOutfitPropUmbrella":"伞",
+  "UiOutfitPropViolin":"小提琴",
+  "UiOutfitPropWaterBucket":"水桶",
+  "UiOutfitTailAP24Classic":"姆明尾巴",
+  "UiOutfitTailAP27KrillTail":"冥龙尾巴",
+  "UiOutfitTailAP27ManateeTail":"海牛尾巴",
+  "UiOutfitTailMischiefCat":"万圣节猫尾巴",
+  "UiOutfitTailMoonlightRabbit":"玉兔尾巴",
+  "UiOutfitWingCallaLily":"马蹄莲斗篷",
+  "UiOutfitWingPizzahut":"KFC披萨斗篷",
+  "UiWip":"WIP"
+};
+</script>
+  <script src="_shared/tracking.js"></script>
+  <script>
+/**
+ * 光遇身高测量工具
+ * 核心逻辑来源: majiangla.space/sky 前端代码 + dream10325/sky-cotl-height-tool
+ *
+ * 核心逻辑:
+ * 1. QR 扫码: jsQR + 多缩放(6种) + 多预处理(7种) + inversionAttempts:"attemptBoth"
+ * 2. 数据解析: Base64url 解码 + LZ77 解压缩 + UTF-8 解码 + JSON 解析
+ *    - 提取 o= 参数或原始数据
+ *    - Base64url → Uint8Array (oe 函数)
+ *    - LZ77 解压缩 → Uint8Array (rn 函数)
+ *    - TextDecoder UTF-8 → JSON 字符串
+ *    - JSON.parse 提取 scale/height/outfit
+ * 3. 身高计算: 7.6 - 8.3*scale - 3*height
+ * 4. 穿搭提取: JSON 解析提取 outfit slots + 染色颜色
+ */
+
+// ============ 常量定义 ============
+
+const OUTFIT_SLOTS = ["body", "wing", "hair", "mask", "neck", "feet", "horn", "face", "prop", "hat"];
+
+const SLOT_CN = {
+  body: "裤子", wing: "斗篷", hair: "发型", mask: "面具",
+  neck: "项链", feet: "鞋子", horn: "耳饰", face: "面饰",
+  prop: "背饰", hat: "头饰"
+};
+
+// 短字段名 → 完整字段名映射 (sky.thatg.co QR 数据格式)
+const SLOT_KEY_MAP = {
+  b: "body", w: "wing", h: "hair", m: "mask", n: "neck",
+  f: "feet", ho: "horn", fa: "face", p: "prop", ht: "hat",
+  ms: "mask", mn: "mask", hto: "hat", hr: "hair",
+  // 兼容完整字段名
+  body: "body", wing: "wing", hair: "hair", mask: "mask",
+  neck: "neck", feet: "feet", horn: "horn", face: "face",
+  prop: "prop", hat: "hat"
+};
+
+const LAST_RESULT_KEY = "sky_height_last_result";
+const HISTORY_KEY = "sky_height_history";
+
+
+// ============ Base64url 解码 + LZ77 解压缩 (来源: majiangla.space) ============
+
+/** Base64url 字母表 */
+const B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+/** Base64url 解码 → Uint8Array (原 oe 函数) */
+function decodeBase64Url(str) {
+  const len = str.length;
+  const out = [];
+  for (let i = 0; i < len; i += 4) {
+    const q = [0, 0, 0, 0];
+    let pad = 0;
+    for (let j = 0; j < 4; j++) {
+      if (i + j < len) q[j] = B64URL_ALPHABET.indexOf(str[i + j]);
+      else pad++;
+    }
+    const b0 = (q[0] << 2 | q[1] >> 4) & 255;
+    const b1 = ((q[1] & 15) << 4 | q[2] >> 2) & 255;
+    const b2 = ((q[2] & 3) << 6 | q[3]) & 255;
+    if (pad < 3) out.push(b0);
+    if (pad < 2) out.push(b1);
+    if (pad < 1) out.push(b2);
+  }
+  return new Uint8Array(out);
+}
+
+/** LZ77 解压缩 → Uint8Array (原 rn 函数) */
+function lz77Decompress(data) {
+  const len = data.length;
+  let pos = 0;
+  const out = [];
+  while (pos < len) {
+    const token = data[pos];
+    let literalLen = token >> 4 & 15;
+    let matchLen = token & 15;
+    pos++;
+    // 扩展字面量长度
+    if (literalLen === 15) {
+      let ext = 0;
+      for (;;) {
+        const b = data[pos];
+        ext += b;
+        pos++;
+        if (b !== 255) break;
+      }
+      literalLen += ext;
+    }
+    // 复制字面量
+    for (let i = 0; i < literalLen; i++) out.push(data[pos++]);
+    if (pos >= len) break;
+    // 读取匹配偏移
+    const matchOffset = data[pos] | data[pos + 1] << 8;
+    pos += 2;
+    matchLen += 4;
+    // 扩展匹配长度
+    if ((token & 15) === 15) {
+      let ext = 0;
+      for (;;) {
+        const b = data[pos];
+        ext += b;
+        pos++;
+        if (b !== 255) break;
+      }
+      matchLen += ext;
+    }
+    // 复制匹配
+    let srcPos = out.length - matchOffset;
+    for (let i = 0; i < matchLen; i++) out.push(out[srcPos]), srcPos++;
+  }
+  return new Uint8Array(out);
+}
+
+
+// ============ 核心解码函数 ============
+
+/** 身高计算 */
+function calculateStats(height, scale) {
+  const currentHeight = 7.6 - (8.3 * scale) - (3 * height);
+  if (currentHeight < -1 || currentHeight > 15) {
+    return { error: '数值超出范围' };
+  }
+  const shortestHeight = 7.6 - (8.3 * scale) - (3 * -2.0);
+  const tallestHeight = 7.6 - (8.3 * scale) - (3 * 2.0);
+  return {
+    current: currentHeight,
+    tallest: tallestHeight,
+    shortest: shortestHeight,
+    scale: scale,
+    height: height
+  };
+}
+
+/** 解码并计算 (Base64url + LZ4 + JSON 解析) */
+function decodeAndCalculate(rawData) {
+  const debugLog = (msg) => { console.log(`[SkyTool Debug] ${msg}`); };
+  try {
+    debugLog("开始解析，原始数据长度: " + rawData.length);
+    debugLog("原始数据前100字符: " + rawData.substring(0, 100));
+    
+    // 提取数据字符串 (o= 参数或原始数据)
+    let dataStr = rawData;
+    
+    // 处理 URL 格式: https://sky.thatg.co/o=XXXX 或 https://majiangla.space/sky#o=XXXX
+    const oIndex = dataStr.indexOf("o=");
+    if (oIndex >= 0) {
+      dataStr = dataStr.slice(oIndex + 2);
+      // 截取到 & 或 # 之前
+      const ampIdx = dataStr.indexOf("&");
+      const hashIdx = dataStr.indexOf("#");
+      if (ampIdx >= 0) dataStr = dataStr.slice(0, ampIdx);
+      if (hashIdx >= 0) dataStr = dataStr.slice(0, hashIdx);
+    }
+    
+    dataStr = dataStr.trim();
+    if (!dataStr) return { error: '解析失败：数据为空' };
+    
+    debugLog("提取Base64数据: " + dataStr.substring(0, 80) + "...");
+    
+    // Base64url 解码
+    const compressed = decodeBase64Url(dataStr);
+    debugLog("Base64url 解码: " + compressed.length + " 字节");
+    
+    // 尝试 LZ4 解压缩 → UTF-8 → JSON
+    // 如果失败则尝试直接 UTF-8 → JSON (未压缩格式)
+    let decodedText = null;
+    let data = null;
+    
+    // 方案A: LZ4 解压缩
+    try {
+      const decompressed = lz77Decompress(compressed);
+      debugLog("LZ4 解压: " + decompressed.length + " 字节");
+      const text = new TextDecoder().decode(decompressed);
+      debugLog("解码文本前200字符: " + text.substring(0, 200));
+      if (text.startsWith("{") || text.startsWith("[")) {
+        data = JSON.parse(text);
+        decodedText = text;
+        debugLog("JSON 解析成功 (LZ4)，字段: " + Object.keys(data).join(", "));
+      }
+    } catch (e) {
+      debugLog("LZ4 方案失败: " + e.message);
+    }
+    
+    // 方案B: 直接解码 (未压缩的 Base64url JSON)
+    if (!data) {
+      try {
+        const text = new TextDecoder().decode(compressed);
+        debugLog("直接解码文本前200字符: " + text.substring(0, 200));
+        if (text.startsWith("{") || text.startsWith("[")) {
+          data = JSON.parse(text);
+          decodedText = text;
+          debugLog("JSON 解析成功 (直接)，字段: " + Object.keys(data).join(", "));
+        }
+      } catch (e) {
+        debugLog("直接解码方案失败: " + e.message);
+      }
+    }
+    
+    if (!data) {
+      return { error: '解析失败：数据格式无法识别' };
+    }
+    
+    // 兼容两种字段名格式: h/s (sky.thatg.co 格式) 和 height/scale (旧格式)
+    const scale = (typeof data.s === "number") ? data.s : data.scale;
+    const height = (typeof data.h === "number") ? data.h : data.height;
+    
+    debugLog("提取数值: height=" + height + ", scale=" + scale);
+    
+    if (typeof scale !== "number" || typeof height !== "number") {
+      return { error: '数据中未找到身高字段 (h/s 或 height/scale)' };
+    }
+    
+    const result = calculateStats(height, scale);
+    result.decodedText = decodedText;
+    result.parsedData = data;
+    return result;
+  } catch (e) {
+    console.error("[SkyTool] 解析异常:", e);
+    return { error: '解析失败: ' + (e.message || '未知错误') };
+  }
+}
+
+
+// ============ 穿搭提取 (扩展功能) ============
+
+/** HSV → RGB */
+function hsvToRgb(h, s, v) {
+  s /= 100; v /= 100;
+  h = (h % 360 + 360) % 360;
+  const c = v * s;
+  const x = c * (1 - Math.abs(h / 60 % 2 - 1));
+  const m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60)       { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else               { r = c; b = x; }
+  return [
+    Math.round((r + m) * 255),
+    Math.round((g + m) * 255),
+    Math.round((b + m) * 255)
+  ];
+}
+
+/** 解析染色字符串 */
+function parseDye(str) {
+  if (!str) return null;
+  const m = /\(([^,]*),([^)]*)\)/.exec(str);
+  if (!m) return null;
+  const p = m[1].trim();
+  const s = m[2].trim();
+  return (!p && !s) ? null : { p, s };
+}
+
+/** 颜色名 → rgb */
+function colorNameToRgb(name) {
+  const hsv = window.DYES_DB ? window.DYES_DB[name] : null;
+  if (!hsv) return null;
+  const [r, g, b] = hsvToRgb(hsv.h, hsv.s, hsv.v);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+/** 提取穿搭数据 (支持短字段名和完整字段名) */
+function extractOutfit(data) {
+  const result = [];
+  const foundSlots = new Set();
+  
+  // 遍历 JSON 所有字段，通过 SLOT_KEY_MAP 映射到完整槽位名
+  for (const key in data) {
+    if (!data.hasOwnProperty(key)) continue;
+    const slotName = SLOT_KEY_MAP[key];
+    if (!slotName || foundSlots.has(slotName)) continue;
+    
+    const item = data[key];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    
+    foundSlots.add(slotName);
+    const id = item.id >>> 0;
+    const info = window.ITEMS_DB ? window.ITEMS_DB[id] : null;
+    const dyes = [];
+    const dye = parseDye(item.dye);
+    if (dye) {
+      let rgb = "";
+      if (dye.p && dye.p !== "none") {
+        const key2 = dye.s && dye.s !== "none" ? dye.p + "_" + dye.s : dye.p;
+        rgb = colorNameToRgb(key2) || colorNameToRgb(dye.p) || "";
+      }
+      if (rgb) dyes.push({ rgb, bg: rgb });
+    }
+    // 中文名称按图标ID查找
+    const iconId = info && info.i ? info.i : "";
+    const enName = info ? info.n : "未知物品";
+    const cnName = (window.NAMES_CN && iconId && window.NAMES_CN[iconId]) ? window.NAMES_CN[iconId] : "";
+    result.push({
+      cn: SLOT_CN[slotName] || slotName,
+      slot: slotName,
+      id: iconId,
+      icon: iconId ? "/icons/" + iconId + ".png" : "",
+      iconFail: false,
+      name: cnName || enName,
+      nameEn: enName,
+      nameCn: cnName,
+      dyes
+    });
+  }
+  return result;
+}
+
+/** 从解析后的JSON对象中提取穿搭 */
+function tryExtractOutfit(decodedTextOrData) {
+  // 如果传入的是对象，直接使用
+  if (decodedTextOrData && typeof decodedTextOrData === "object" && !Array.isArray(decodedTextOrData)) {
+    return extractOutfit(decodedTextOrData);
+  }
+  // 如果是字符串，尝试JSON解析
+  if (typeof decodedTextOrData === "string") {
+    try {
+      const data = JSON.parse(decodedTextOrData);
+      if (data && typeof data === "object") {
+        return extractOutfit(data);
+      }
+    } catch (e) {
+      // 尝试找到 JSON 起始和结束
+      try {
+        const jsonStart = decodedTextOrData.indexOf("{");
+        const jsonEnd = decodedTextOrData.lastIndexOf("}");
+        if (jsonStart >= 0 && jsonEnd > jsonStart) {
+          const jsonStr = decodedTextOrData.substring(jsonStart, jsonEnd + 1);
+          const data = JSON.parse(jsonStr);
+          if (data && typeof data === "object") {
+            return extractOutfit(data);
+          }
+        }
+      } catch (e2) {}
+    }
+  }
+  return [];
+}
+
+
+// ============ 图像预处理函数 (完全复刻 script.js) ============
+
+/** 加载图片文件 → Image 对象 (原 loadImageToCanvas) */
+function loadImageToCanvas(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/** 图像预处理：灰度+对比度+亮度 (原 preprocessImageData) */
+function preprocessImageData(imageData, contrast, brightness) {
+  const data = new Uint8ClampedArray(imageData.data);
+  const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+  for (let i = 0; i < data.length; i += 4) {
+    let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    gray = factor * (gray - 128) + 128 + brightness;
+    gray = Math.max(0, Math.min(255, gray));
+    data[i] = gray;
+    data[i + 1] = gray;
+    data[i + 2] = gray;
+  }
+  return new ImageData(data, imageData.width, imageData.height);
+}
+
+/** 二值化 (原 binarize) */
+function binarize(imageData, threshold) {
+  const data = new Uint8ClampedArray(imageData.data);
+  for (let i = 0; i < data.length; i += 4) {
+    let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    let val = gray > threshold ? 255 : 0;
+    data[i] = val;
+    data[i + 1] = val;
+    data[i + 2] = val;
+  }
+  return new ImageData(data, imageData.width, imageData.height);
+}
+
+
+// ============ jsQR 动态加载（本地 + 多源 CDN） ============
+
+var _jsQRLoadingPromise = null;
+var _jsQRReady = false;
+
+/**
+ * 加载 jsQR 库
+ * 尝试顺序: 本地文件 → jsDelivr CDN → unpkg CDN → cdnjs CDN
+ * 使用 Promise 缓存防止重复加载
+ */
+function loadJsQRFromCDN() {
+  if (typeof jsQR !== "undefined") {
+    _jsQRReady = true;
+    return Promise.resolve();
+  }
+  if (_jsQRLoadingPromise) {
+    return _jsQRLoadingPromise;
+  }
+
+  // 加载源列表：本地 → 多个 CDN
+  var SOURCES = [
+    "/jsQR.js",                                              // 本地文件
+    "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js",  // jsDelivr
+    "https://unpkg.com/jsqr@1.4.0/dist/jsQR.js",             // unpkg
+    "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js" // cdnjs
+  ];
+
+  function tryLoadScript(url) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = url;
+      s.async = true;
+      s.onload = function () {
+        if (typeof jsQR !== "undefined") {
+          console.log("[jsQR] 加载成功:", url);
+          _jsQRReady = true;
+          resolve();
+        } else {
+          console.warn("[jsQR] 加载了但全局变量不存在:", url);
+          reject(new Error("global not found: " + url));
+        }
+      };
+      s.onerror = function () {
+        console.warn("[jsQR] 加载失败:", url);
+        reject(new Error("load failed: " + url));
+      };
+      // 超时保护：10秒后自动失败
+      var timeout = setTimeout(function () {
+        console.warn("[jsQR] 加载超时:", url);
+        reject(new Error("timeout: " + url));
+      }, 10000);
+      s.onload = (function (orig) {
+        return function () { clearTimeout(timeout); orig(); };
+      })(s.onload);
+      s.onerror = (function (orig) {
+        return function () { clearTimeout(timeout); orig(); };
+      })(s.onerror);
+
+      document.head.appendChild(s);
+    });
+  }
+
+  console.log("[jsQR] 开始加载，共", SOURCES.length, "个源");
+
+  _jsQRLoadingPromise = SOURCES.reduce(
+    function (chain, url, idx) {
+      return chain.catch(function () {
+        console.log("[jsQR] 尝试第", idx + 1, "个源:", url);
+        return tryLoadScript(url);
+      });
+    },
+    Promise.reject(new Error("start"))
+  ).then(function () {
+    _jsQRLoadingPromise = null;
+  }).catch(function (err) {
+    _jsQRLoadingPromise = null;
+    console.error("[jsQR] 所有源加载失败:", err.message);
+    throw err;
+  });
+
+  return _jsQRLoadingPromise;
+}
+
+// 页面加载后立即预加载 jsQR（不等 Vue）
+if (typeof window !== "undefined") {
+  loadJsQRFromCDN().then(function () {
+    console.log("[jsQR] 预加载完成，扫码功能就绪");
+  }).catch(function () {
+    console.error("[jsQR] 预加载失败，将在扫码时重试");
+  });
+}
+
+
+// ============ Vue 应用 ============
+
+const { createApp, ref, onMounted } = Vue;
+
+const app = createApp({
+  setup() {
+    // 状态
+    const result = ref(null);
+    const cameraActive = ref(false);
+    const cameraLoading = ref(false);
+    const facingMode = ref("environment");
+    const statusText = ref("");
+    const statusError = ref(false);
+    const showHistory = ref(false);
+    const showManualInput = ref(false);
+    const manualInputText = ref("");
+    const scanProgress = ref("");
+    const history = ref([]);
+    let scanner = null;
+    let scanStream = null;
+
+    // 加载上次结果
+    const loadLastResult = () => {
+      try {
+        const data = JSON.parse(localStorage.getItem(LAST_RESULT_KEY) || "null");
+        if (data && typeof data.scale === "number" && typeof data.height === "number") {
+          result.value = data;
+        }
+      } catch (e) {}
+    };
+
+    // 加载历史记录
+    const loadHistory = () => {
+      try {
+        history.value = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch (e) {
+        history.value = [];
+      }
+    };
+
+    // 保存最近结果
+    const saveLastResult = () => {
+      if (!result.value) return;
+      const data = { ...result.value, outfit: (result.value.outfit || []).map(n => ({ ...n, iconFail: undefined })) };
+      localStorage.setItem(LAST_RESULT_KEY, JSON.stringify(data));
+    };
+
+    // 保存历史记录
+    const saveHistoryRecord = (scale, height, hi, lo, cur) => {
+      let entry = history.value.find(e => e.scale === scale && e.hi === hi && e.lo === lo);
+      if (!entry) {
+        entry = { id: Date.now() + "", scale, height, hi, lo, name: "", records: [], _expanded: false };
+        history.value.push(entry);
+      }
+      entry.height = height;
+      entry.records.push({ t: Date.now(), height, cur });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value.map(e => ({ ...e, _expanded: undefined }))));
+    };
+
+    const saveHistory = () => {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value.map(e => ({ ...e, _expanded: undefined }))));
+    };
+
+    const setStatus = (text, isError) => {
+      statusText.value = text;
+      statusError.value = !!isError;
+    };
+
+    const formatNum = (n) => {
+      if (typeof n !== "number") return n;
+      return n.toFixed(2);
+    };
+
+    const formatTime = (ts) => {
+      const d = new Date(ts);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+
+    // 处理扫码结果 — 使用原始工具的 decodeAndCalculate
+    const handleScanResult = (decodedText) => {
+      console.log("[scan] 扫码结果 (长度:" + decodedText.length + "):", decodedText);
+      const calcResult = decodeAndCalculate(decodedText);
+      
+      if (calcResult.error) {
+        setStatus("解析失败: " + calcResult.error, true);
+        return;
+      }
+
+      // 尝试提取穿搭 — 优先使用已解析的JSON对象
+      let outfit = [];
+      if (calcResult.parsedData) {
+        outfit = tryExtractOutfit(calcResult.parsedData);
+      } else if (calcResult.decodedText) {
+        outfit = tryExtractOutfit(calcResult.decodedText);
+      }
+
+      const res = {
+        scale: calcResult.scale,
+        height: calcResult.height,
+        cur: calcResult.current,
+        hi: calcResult.tallest,
+        lo: calcResult.shortest,
+        outfit: outfit
+      };
+      
+      result.value = res;
+      saveLastResult();
+      saveHistoryRecord(res.scale, res.height, res.hi, res.lo, res.cur);
+      setStatus("解析成功！当前身高: " + calcResult.current.toFixed(4));
+      stopCamera();
+      
+      // 上报扫码使用统计
+      if (window.trackScan) {
+        window.trackScan(res.scale, res.height, res.cur, res.hi, res.lo);
+      }
+    };
+
+    // 启动摄像头 (使用原生 getUserMedia + jsQR)
+    const startCamera = async () => {
+      cameraLoading.value = true;
+      try {
+        // 确保 jsQR 已加载
+        if (typeof jsQR === "undefined") {
+          setStatus("正在加载扫码库，请稍候...");
+          try {
+            await loadJsQRFromCDN();
+          } catch (e) {
+            setStatus("扫码库加载失败：网络异常，请检查网络连接后重试", true);
+            cameraLoading.value = false;
+            return;
+          }
+        }
+
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode.value }
+        });
+        cameraActive.value = true;
+        setStatus("摄像头已开启，对准二维码扫描");
+
+        // 创建视频元素
+        const video = document.createElement("video");
+        video.srcObject = scanStream;
+        video.setAttribute("playsinline", "true");
+        video.play();
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        const tick = () => {
+          if (!cameraActive.value) return;
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: "attemptBoth",
+            });
+            if (code && code.data) {
+              handleScanResult(code.data);
+              return;
+            }
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      } catch (e) {
+        setStatus("摄像头启动失败: " + (e.message || e), true);
+        console.error(e);
+      } finally {
+        cameraLoading.value = false;
+      }
+    };
+
+    const stopCamera = () => {
+      if (scanStream) {
+        scanStream.getTracks().forEach(t => t.stop());
+        scanStream = null;
+      }
+      cameraActive.value = false;
+    };
+
+    const toggleCamera = () => {
+      if (cameraActive.value) {
+        stopCamera();
+        setStatus("");
+      } else {
+        startCamera();
+      }
+    };
+
+    const switchCamera = async () => {
+      facingMode.value = facingMode.value === "environment" ? "user" : "environment";
+      await stopCamera();
+      startCamera();
+    };
+
+    // ===== 手动输入解析 =====
+    const onManualSubmit = () => {
+      const text = (manualInputText.value || "").trim();
+      if (!text) {
+        setStatus("请输入二维码内容", true);
+        return;
+      }
+      showManualInput.value = false;
+      setStatus("正在解析...");
+      console.log("[manual] 手动输入:", text.substring(0, 200));
+      try {
+        handleScanResult(text);
+      } catch (err) {
+        setStatus("解析失败: " + (err.message || "未知错误"), true);
+        console.error("[manual] 解析异常:", err);
+      }
+    };
+
+    // ===== 图片上传扫码 =====
+    const onFileSelected = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      e.target.value = "";
+
+      if (!file.type.startsWith("image/")) {
+        setStatus("请选择图片文件", true);
+        return;
+      }
+
+      if (typeof jsQR === "undefined") {
+        setStatus("正在加载扫码库，请稍候...");
+        try {
+          await loadJsQRFromCDN();
+        } catch (e) {
+          setStatus("扫码库加载失败：网络异常，请检查网络连接后重试", true);
+          return;
+        }
+      }
+
+      setStatus("正在读取图片...");
+      try {
+        // 阶段1: 加载图片
+        let img;
+        try {
+          img = await loadImageToCanvas(file);
+        } catch (e1) {
+          setStatus("图片读取失败: " + (e1.message || "无法加载图片"), true);
+          console.error("[scan] 图片读取失败:", e1);
+          return;
+        }
+
+        setStatus("正在扫描二维码...");
+
+        // 阶段2: 创建 canvas 并扫描
+        let code = null;
+        try {
+          const canvasEl = document.createElement("canvas");
+          const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+          if (!ctx) {
+            setStatus("无法创建画布上下文，请更换浏览器重试", true);
+            return;
+          }
+
+          const scales = [1, 0.5, 0.25, 0.75, 1.5, 2.0];
+          const processings = [
+            (imgData) => imgData,
+            (imgData) => preprocessImageData(imgData, 50, 0),
+            (imgData) => preprocessImageData(imgData, 100, 20),
+            (imgData) => preprocessImageData(imgData, 80, -20),
+            (imgData) => binarize(imgData, 128),
+            (imgData) => binarize(imgData, 100),
+            (imgData) => binarize(imgData, 150),
+          ];
+
+          let attempts = 0;
+          const totalAttempts = scales.length * processings.length;
+
+          for (const scale of scales) {
+            if (code) break;
+            canvasEl.width = Math.max(1, Math.round(img.width * scale));
+            canvasEl.height = Math.max(1, Math.round(img.height * scale));
+            ctx.drawImage(img, 0, 0, canvasEl.width, canvasEl.height);
+            const originalImageData = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height);
+
+            for (const process of processings) {
+              if (code) break;
+              attempts++;
+              scanProgress.value = "扫描中... " + attempts + "/" + totalAttempts;
+              const processedData = process(originalImageData);
+              code = jsQR(processedData.data, processedData.width, processedData.height, {
+                inversionAttempts: "attemptBoth",
+              });
+              if (code && code.data) {
+                console.log("[scan] 成功! scale=" + scale + ", attempt=" + attempts);
+                break;
+              }
+            }
+          }
+        } catch (e2) {
+          setStatus("扫描过程出错: " + (e2.message || "未知错误") + "，可尝试手动输入", true);
+          console.error("[scan] 扫描过程出错:", e2);
+          scanProgress.value = "";
+          return;
+        }
+
+        scanProgress.value = "";
+
+        if (code && code.data) {
+          setStatus("二维码识别成功，正在解析...");
+          try {
+            handleScanResult(code.data);
+          } catch (e3) {
+            setStatus("解析失败: " + (e3.message || "数据格式异常") + "，可尝试手动输入", true);
+            console.error("[scan] 解析失败:", e3);
+          }
+        } else {
+          setStatus("未识别到二维码，请确保图片清晰完整，或点击\"手动输入\"粘贴网址", true);
+        }
+      } catch (err) {
+        setStatus("扫描失败: " + (err.message || "未知错误"), true);
+        console.error("[scan] 未知错误:", err);
+        scanProgress.value = "";
+      }
+    };
+
+    onMounted(() => {
+      loadLastResult();
+      loadHistory();
+
+      // 页面加载后预检测 jsQR，若未加载则尝试从 CDN 加载
+      if (typeof jsQR === "undefined") {
+        console.warn("[jsQR] 本地库未加载，尝试 CDN 回退...");
+        loadJsQRFromCDN().then(function () {
+          console.log("[jsQR] 预加载完成，扫码功能就绪");
+        }).catch(function (e) {
+          console.error("[jsQR] 所有 CDN 加载均失败:", e.message);
+        });
+      }
+    });
+
+    return {
+      result, cameraActive, cameraLoading, facingMode,
+      statusText, statusError, showHistory, showManualInput,
+      manualInputText, scanProgress, history,
+      toggleCamera, switchCamera, onFileSelected, onManualSubmit,
+      formatNum, formatTime, saveHistory,
+      fileInput: null
+    };
+  }
+});
+
+// 注册组件 (Quasar UMD 模式)
+app.use(Quasar);
+app.mount("#app");
+
+</script>
+</body>
+</html>

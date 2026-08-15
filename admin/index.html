@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理后台 - 光遇身高测量</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+  <!-- 内联 FOUC 防护：在任何外部资源加载前隐藏 Vue 模板 -->
+  <style>[v-cloak]{display:none!important}#app{min-height:100vh}</style>
+  <!-- Quasar UMD CSS -->
+  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900|Material+Icons" rel="stylesheet" type="text/css">
+  <link href="https://cdn.jsdelivr.net/npm/quasar@2.17.7/dist/quasar.prod.css" rel="stylesheet" type="text/css">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div id="app" v-cloak>
+    <!-- ============ 登录页面 ============ -->
+    <q-layout v-if="!loggedIn" view="hHh lpR fFf">
+      <q-page-container>
+        <q-page class="flex flex-center login-page">
+          <q-card class="login-card" flat bordered>
+            <q-card-section class="text-center q-pb-none">
+              <q-icon name="admin_panel_settings" size="56px" color="primary" />
+              <div class="text-h5 text-primary q-mt-sm">管理后台</div>
+              <div class="text-caption text-grey-6 q-mt-xs">光遇身高测量工具</div>
+            </q-card-section>
+            <q-card-section>
+              <q-form @submit.prevent="login" class="q-gutter-md">
+                <q-input
+                  v-model="loginForm.username"
+                  label="用户名"
+                  outlined
+                  dense
+                  :rules="[v => !!v || '请输入用户名']"
+                  autocomplete="username"
+                >
+                  <template v-slot:prepend>
+                    <q-icon name="person" />
+                  </template>
+                </q-input>
+                <q-input
+                  v-model="loginForm.password"
+                  label="密码"
+                  outlined
+                  dense
+                  type="password"
+                  :rules="[v => !!v || '请输入密码']"
+                  autocomplete="current-password"
+                  @keyup.enter="login"
+                >
+                  <template v-slot:prepend>
+                    <q-icon name="lock" />
+                  </template>
+                </q-input>
+                <div class="text-center q-mt-lg">
+                  <q-btn
+                    label="登录"
+                    type="submit"
+                    color="primary"
+                    class="full-width"
+                    :loading="loginLoading"
+                    unelevated
+                  />
+                </div>
+              </q-form>
+            </q-card-section>
+            <q-card-section v-if="loginError" class="q-pt-none">
+              <q-banner class="bg-red-1 text-red-8" dense rounded>
+                <template v-slot:avatar>
+                  <q-icon name="error" color="negative" />
+                </template>
+                {{ loginError }}
+              </q-banner>
+            </q-card-section>
+            <q-card-actions align="center" class="q-pb-md">
+              <q-btn flat dense color="primary" icon="home" label="返回首页" size="sm" type="a" href="/" />
+            </q-card-actions>
+          </q-card>
+        </q-page>
+      </q-page-container>
+    </q-layout>
+
+    <!-- ============ 管理面板 ============ -->
+    <q-layout v-else view="hHh lpR fFf">
+      <!-- 顶部导航 -->
+      <q-header elevated class="bg-primary text-white">
+        <q-toolbar>
+          <q-btn flat round dense icon="dashboard" />
+          <q-toolbar-title class="text-center">
+            <q-icon name="analytics" class="q-mr-xs" />
+            光遇身高测量 - 管理后台
+          </q-toolbar-title>
+          <q-btn flat round dense icon="logout" @click="logout">
+            <q-tooltip>退出登录</q-tooltip>
+          </q-btn>
+        </q-toolbar>
+      </q-header>
+
+      <q-page-container>
+        <q-page class="admin-page">
+          <!-- 统计卡片 -->
+          <div class="stats-row">
+            <q-card flat bordered class="stat-card">
+              <q-card-section class="text-center">
+                <q-icon name="visibility" size="32px" color="blue-6" />
+                <div class="stat-value text-blue-8">{{ stats.totalVisits || 0 }}</div>
+                <div class="stat-label">总访问量</div>
+              </q-card-section>
+            </q-card>
+            <q-card flat bordered class="stat-card">
+              <q-card-section class="text-center">
+                <q-icon name="today" size="32px" color="green-6" />
+                <div class="stat-value text-green-8">{{ stats.todayVisits || 0 }}</div>
+                <div class="stat-label">今日访问</div>
+              </q-card-section>
+            </q-card>
+            <q-card flat bordered class="stat-card">
+              <q-card-section class="text-center">
+                <q-icon name="qr_code_scanner" size="32px" color="orange-6" />
+                <div class="stat-value text-orange-8">{{ stats.totalScans || 0 }}</div>
+                <div class="stat-label">扫码次数</div>
+              </q-card-section>
+            </q-card>
+            <q-card flat bordered class="stat-card">
+              <q-card-section class="text-center">
+                <q-icon name="public" size="32px" color="purple-6" />
+                <div class="stat-value text-purple-8">{{ stats.uniqueIPs || 0 }}</div>
+                <div class="stat-label">独立IP数</div>
+              </q-card-section>
+            </q-card>
+          </div>
+
+          <!-- 访问趋势图表 -->
+          <q-card flat bordered class="admin-card">
+            <q-card-section>
+              <div class="text-h6 text-primary">
+                <q-icon name="trending_up" class="q-mr-xs" />访问趋势
+              </div>
+              <div class="trend-chart" id="trendChart"></div>
+            </q-card-section>
+          </q-card>
+
+          <!-- 地理分布 -->
+          <q-card flat bordered class="admin-card">
+            <q-card-section>
+              <div class="text-h6 text-primary">
+                <q-icon name="place" class="q-mr-xs" />地理分布
+              </div>
+              <div class="geo-list" v-if="geoData.length">
+                <div class="geo-item" v-for="item in geoData" :key="item.country">
+                  <span class="geo-name">{{ item.country }}</span>
+                  <div class="geo-bar-wrap">
+                    <div class="geo-bar" :style="{ width: geoBarWidth(item.count) + '%' }"></div>
+                  </div>
+                  <span class="geo-count">{{ item.count }}</span>
+                </div>
+              </div>
+              <div v-else class="text-center text-grey-5 q-pa-md">暂无地理数据</div>
+            </q-card-section>
+          </q-card>
+
+          <!-- 标签页 -->
+          <q-card flat bordered class="admin-card">
+            <q-tabs
+              v-model="activeTab"
+              dense
+              align="justify"
+              active-color="primary"
+              indicator-color="primary"
+              class="text-grey-7"
+            >
+              <q-tab name="visits" icon="list" label="访问记录" />
+              <q-tab name="scans" icon="qr_code_2" label="扫码记录" />
+            </q-tabs>
+            <q-separator />
+
+            <q-tab-panels v-model="activeTab" animated>
+              <!-- 访问记录 -->
+              <q-tab-panel name="visits">
+                <div class="table-toolbar">
+                  <q-btn flat dense color="primary" icon="refresh" label="刷新" size="sm" @click="loadVisits" :loading="visitsLoading" />
+                  <q-btn flat dense color="green-7" icon="download" label="导出CSV" size="sm" @click="exportData('visits','csv')" />
+                  <q-btn flat dense color="blue-7" icon="download" label="导出JSON" size="sm" @click="exportData('visits','json')" />
+                </div>
+                <q-markup-table flat dense class="data-table">
+                  <thead>
+                    <tr>
+                      <th>IP</th>
+                      <th>路径</th>
+                      <th>地区</th>
+                      <th>城市</th>
+                      <th>ISP</th>
+                      <th>时间</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in visitsData" :key="row.id">
+                      <td class="td-ip">{{ row.ip }}</td>
+                      <td class="td-path">{{ row.path }}</td>
+                      <td>{{ row.country }} {{ row.region }}</td>
+                      <td>{{ row.city }}</td>
+                      <td class="td-isp">{{ row.isp }}</td>
+                      <td class="td-time">{{ formatTime(row.created_at) }}</td>
+                    </tr>
+                  </tbody>
+                </q-markup-table>
+                <div class="pagination-row" v-if="visitsTotal > visitsPerPage">
+                  <q-pagination
+                    v-model="visitsPage"
+                    :max="visitsTotalPages"
+                    :max-pages="7"
+                    direction-links
+                    boundary-links
+                    @update:model-value="loadVisits"
+                    size="sm"
+                  />
+                </div>
+              </q-tab-panel>
+
+              <!-- 扫码记录 -->
+              <q-tab-panel name="scans">
+                <div class="table-toolbar">
+                  <q-btn flat dense color="primary" icon="refresh" label="刷新" size="sm" @click="loadScans" :loading="scansLoading" />
+                  <q-btn flat dense color="green-7" icon="download" label="导出CSV" size="sm" @click="exportData('scans','csv')" />
+                  <q-btn flat dense color="blue-7" icon="download" label="导出JSON" size="sm" @click="exportData('scans','json')" />
+                </div>
+                <q-markup-table flat dense class="data-table">
+                  <thead>
+                    <tr>
+                      <th>IP</th>
+                      <th>当前身高</th>
+                      <th>最高</th>
+                      <th>最低</th>
+                      <th>Scale</th>
+                      <th>Height</th>
+                      <th>时间</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in scansData" :key="row.id">
+                      <td class="td-ip">{{ row.ip }}</td>
+                      <td class="td-num text-primary">{{ row.cur }}</td>
+                      <td class="td-num text-positive">{{ row.hi }}</td>
+                      <td class="td-num text-negative">{{ row.lo }}</td>
+                      <td class="td-num">{{ row.scale }}</td>
+                      <td class="td-num">{{ row.height }}</td>
+                      <td class="td-time">{{ formatTime(row.created_at) }}</td>
+                    </tr>
+                  </tbody>
+                </q-markup-table>
+                <div class="pagination-row" v-if="scansTotal > scansPerPage">
+                  <q-pagination
+                    v-model="scansPage"
+                    :max="scansTotalPages"
+                    :max-pages="7"
+                    direction-links
+                    boundary-links
+                    @update:model-value="loadScans"
+                    size="sm"
+                  />
+                </div>
+              </q-tab-panel>
+            </q-tab-panels>
+          </q-card>
+        </q-page>
+      </q-page-container>
+    </q-layout>
+  </div>
+
+  <!-- Quasar UMD JS -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.14/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quasar@2.17.7/dist/quasar.umd.prod.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

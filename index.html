@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>光遇身高测量</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📏</text></svg>" />
+  <!-- 内联 FOUC 防护：在任何外部资源加载前隐藏 Vue 模板 -->
+  <style>[v-cloak]{display:none!important}#app{min-height:100vh}</style>
+  <!-- Quasar UMD CSS -->
+  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900|Material+Icons" rel="stylesheet" type="text/css">
+  <link href="https://cdn.jsdelivr.net/npm/quasar@2.17.7/dist/quasar.prod.css" rel="stylesheet" type="text/css">
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <div id="app" v-cloak>
+    <q-layout view="hHh lpR fFf">
+      <!-- 顶部导航 -->
+      <q-header elevated class="header-grad text-white">
+        <q-toolbar>
+          <q-toolbar-title class="text-center">
+            <q-icon name="straighten" class="q-mr-xs"></q-icon>
+            光遇身高测量
+          </q-toolbar-title>
+          <q-btn flat round dense :icon="darkMode ? 'light_mode' : 'dark_mode'" class="header-icon-btn" @click="toggleDark">
+            <q-tooltip>{{ darkMode ? '切换亮色' : '切换暗色' }}</q-tooltip>
+          </q-btn>
+          <q-btn flat round dense icon="history" class="header-icon-btn" @click="showHistory = true">
+            <q-badge v-if="history.length" color="red" floating>{{ history.length }}</q-badge>
+            <q-tooltip>历史记录</q-tooltip>
+          </q-btn>
+        </q-toolbar>
+      </q-header>
+
+      <q-page-container>
+        <q-page class="tools-page">
+          <div class="page-wrap">
+            <div class="content-grid">
+
+              <!-- ===== 左栏：扫码 + 统计 ===== -->
+              <div class="col-left">
+                <!-- 扫码卡片 -->
+                <q-card flat bordered class="tools-card">
+                  <q-card-section>
+                    <div class="card-title q-mb-sm">
+                      <q-icon name="qr_code_scanner" size="20px"></q-icon>
+                      扫码测量
+                    </div>
+                    <div class="scan-tip">
+                      游戏设置 → 更多 → 线下活动外观二维码，截屏后上传即可
+                    </div>
+                    <div class="reader-wrap">
+                      <div class="reader" id="tools-reader" v-show="cameraActive"></div>
+                      <div class="reader-placeholder" v-if="!cameraActive">
+                        <q-icon name="qr_code_scanner" size="36px" color="grey-5"></q-icon>
+                        <span class="reader-placeholder-text">点击下方按钮开始扫码</span>
+                      </div>
+                    </div>
+                    <div class="btn-row">
+                      <q-btn color="primary" size="sm" :loading="cameraLoading" @click="toggleCamera"
+                             :icon="cameraActive ? 'stop' : 'camera'">
+                        {{ cameraActive ? '停止' : '扫码' }}
+                      </q-btn>
+                      <q-btn color="secondary" size="sm" icon="upload_file" @click="$refs.fileInput.click()">
+                        上传
+                      </q-btn>
+                      <q-btn outline color="deep-orange" size="sm" icon="link" @click="showManualInput = true">
+                        手动
+                      </q-btn>
+                      <q-btn outline color="primary" size="sm" @click="switchCamera" v-if="cameraActive"
+                             :icon="facingMode === 'environment' ? 'camera_front' : 'camera_rear'">
+                        {{ facingMode === 'environment' ? '前置' : '后置' }}
+                      </q-btn>
+                    </div>
+                    <input type="file" ref="fileInput" accept="image/*" style="display:none" @change="onFileSelected" />
+                    <div class="status" :class="{error: statusError, success: statusSuccess}" v-if="statusText">{{ statusText }}</div>
+                  </q-card-section>
+                </q-card>
+
+                <!-- 统计摘要 -->
+                <q-card flat bordered class="tools-card q-mt-xs" v-if="history.length">
+                  <q-card-section>
+                    <div class="card-title q-mb-sm">
+                      <q-icon name="insights" size="20px"></q-icon>
+                      数据概览
+                    </div>
+                    <div class="stats-row">
+                      <div class="stat-mini">
+                        <div class="stat-mini-val">{{ history.length }}</div>
+                        <div class="stat-mini-label">测量次数</div>
+                      </div>
+                      <div class="stat-mini">
+                        <div class="stat-mini-val">{{ formatNum(stats.avg) }}</div>
+                        <div class="stat-mini-label">平均身高</div>
+                      </div>
+                      <div class="stat-mini">
+                        <div class="stat-mini-val">{{ formatNum(stats.tallest) }}</div>
+                        <div class="stat-mini-label">最高记录</div>
+                      </div>
+                    </div>
+                  </q-card-section>
+                </q-card>
+              </div>
+
+              <!-- ===== 右栏：结果 + 穿搭 ===== -->
+              <div class="col-right">
+                <!-- 有结果时 -->
+                <q-card flat bordered class="tools-card" v-if="result">
+                  <q-card-section>
+                    <!-- 身高大数字 -->
+                    <div class="result-hero">
+                      <div class="result-hero-label">当前身高</div>
+                      <div class="result-hero-value">{{ formatNum(result.cur) }}</div>
+                      <div class="result-hero-tag" :class="heightTagClass">{{ heightTagText }}</div>
+                    </div>
+
+                    <!-- 身高范围可视化条 -->
+                    <div class="height-bar-wrap">
+                      <div class="height-bar-labels">
+                        <span>高 {{ formatNum(result.hi, 7) }}</span>
+                        <span>矮 {{ formatNum(result.lo, 7) }}</span>
+                      </div>
+                      <div class="height-bar">
+                        <div class="height-bar-marker" :style="{ left: heightBarPercent + '%' }"></div>
+                      </div>
+                    </div>
+
+                    <!-- 详细数据 -->
+                    <div class="result-grid">
+                      <div class="result-item">
+                        <div class="result-label">最高身高</div>
+                        <div class="result-value result-value-pos">{{ formatNum(result.hi, 7) }}</div>
+                      </div>
+                      <div class="result-item">
+                        <div class="result-label">最矮身高</div>
+                        <div class="result-value result-value-neg">{{ formatNum(result.lo, 7) }}</div>
+                      </div>
+                      <div class="result-item">
+                        <div class="result-label">体型比例</div>
+                        <div class="result-value">{{ result.scale }}</div>
+                      </div>
+                      <div class="result-item">
+                        <div class="result-label">身高参数</div>
+                        <div class="result-value">{{ result.height }}</div>
+                      </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="result-actions">
+                      <q-btn outline color="primary" size="sm" icon="content_copy" label="复制结果" @click="copyResult"></q-btn>
+                      <q-btn outline color="secondary" size="sm" icon="share" label="分享" @click="shareResult" v-if="canShare"></q-btn>
+                    </div>
+                  </q-card-section>
+
+                  <!-- 穿搭展示 -->
+                  <q-separator></q-separator>
+                  <q-card-section>
+                    <div class="card-title q-mb-md">
+                      <q-icon name="checkroom" size="20px"></q-icon>
+                      当前穿戴
+                    </div>
+                    <div class="outfit-grid" v-if="result.outfit && result.outfit.length">
+                      <div class="outfit-slot" v-for="item in result.outfit" :key="item.slot" @click="showOutfitDetail(item)">
+                        <div class="outfit-slotname">{{ item.cn }}</div>
+                        <div class="outfit-icon">
+                          <img v-if="item.icon && !item.iconFail" :src="item.icon" @error="item.iconFail = true" />
+                          <q-icon v-else name="image" size="32px" color="grey-6"></q-icon>
+                          <div class="outfit-dye" v-if="item.dyes && item.dyes.length"
+                               :style="{background: dye.bg, boxShadow: '0 0 4px ' + dye.rgb}"
+                               v-for="dye in item.dyes" :key="dye.rgb"></div>
+                        </div>
+                        <div class="outfit-name">{{ item.name }}</div>
+                        <div class="outfit-name-en" v-if="item.nameCn && item.nameEn !== item.name">{{ item.nameEn }}</div>
+                      </div>
+                    </div>
+                    <div class="outfit-empty" v-else>
+                      <q-icon name="checkroom" size="40px" color="grey-4"></q-icon>
+                      <div class="text-caption q-mt-sm">当前未佩戴任何装扮</div>
+                    </div>
+                  </q-card-section>
+                </q-card>
+
+                <!-- 空状态 -->
+                <q-card flat bordered class="tools-card" v-if="!result">
+                  <q-card-section>
+                    <div class="empty-state">
+                      <q-icon name="qr_code_2" size="64px" color="grey-4"></q-icon>
+                      <div class="empty-state-text">扫描二维码后显示测量结果</div>
+                      <div class="empty-state-hint">支持摄像头扫码、图片上传、手动输入</div>
+                    </div>
+                  </q-card-section>
+                </q-card>
+              </div>
+
+            </div>
+
+            <!-- 底部链接 -->
+            <div class="footer-links">
+              <q-btn flat dense color="primary" icon="admin_panel_settings" label="管理后台" size="sm" type="a" href="/admin"></q-btn>
+              <q-btn flat dense color="grey-6" icon="storage" label="LocalStorage" size="sm" type="a" href="/ls.html" class="q-ml-sm"></q-btn>
+            </div>
+          </div>
+        </q-page>
+      </q-page-container>
+    </q-layout>
+
+    <!-- 历史记录弹窗 -->
+    <q-dialog v-model="showHistory" position="bottom" full-height>
+      <q-card style="width:100%;max-width:600px">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">历史记录</div>
+          <q-space></q-space>
+          <q-btn flat dense color="red-4" icon="delete_sweep" size="sm" label="清空" @click="clearHistory" v-if="history.length"></q-btn>
+          <q-btn icon="close" flat round dense @click="showHistory = false" class="q-ml-sm"></q-btn>
+        </q-card-section>
+        <q-card-section class="q-pt-sm">
+          <div class="text-caption text-grey-6 q-mb-sm" v-if="history.length">共 {{ history.length }} 条记录，按身高值从高到矮排列</div>
+        </q-card-section>
+        <q-card-section style="max-height:70vh;overflow-y:auto">
+          <div class="rec-list" v-if="history.length">
+            <div class="rec-item" v-for="(entry, idx) in history" :key="entry.id">
+              <div class="rec-rank" :class="{top1: idx===0, top2: idx===1, top3: idx===2}">{{ idx + 1 }}</div>
+              <div class="rec-main">
+                <div class="rec-height-row">
+                  <span class="rec-height-val">{{ formatNum(entry.cur) }}</span>
+                  <span class="rec-height-unit">身高</span>
+                </div>
+                <div class="rec-sub">最高 {{ formatNum(entry.hi, 7) }} · 最矮 {{ formatNum(entry.lo, 7) }}</div>
+              </div>
+              <span class="rec-time">{{ formatTime(entry.t) }}</span>
+              <q-btn flat dense round size="xs" color="grey-5" icon="close" class="rec-delete-btn" @click="deleteHistoryItem(idx)"></q-btn>
+            </div>
+          </div>
+          <div v-else class="text-center q-pa-lg text-grey-6">
+            <q-icon name="inbox" size="48px" class="q-mb-sm"></q-icon>
+            <div>暂无历史记录</div>
+          </div>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <!-- 手动输入弹窗 -->
+    <q-dialog v-model="showManualInput">
+      <q-card style="width:90%;max-width:500px">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">手动输入二维码内容</div>
+          <q-space></q-space>
+          <q-btn icon="close" flat round dense @click="showManualInput = false"></q-btn>
+        </q-card-section>
+        <q-card-section>
+          <div class="text-caption text-grey-7 q-mb-sm">
+            如果扫码失败，可使用其他扫码工具扫描后，将网址粘贴到下方输入框中。支持 sky.thatg.co 或 majiangla.space 格式的链接。
+          </div>
+          <q-input outlined type="textarea" v-model="manualInputText" rows="3"
+                   placeholder="粘贴二维码内容，如: https://sky.thatg.co/o=XXXX"></q-input>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat color="grey" label="取消" @click="showManualInput = false"></q-btn>
+          <q-btn color="primary" label="解析" @click="onManualSubmit"></q-btn>
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <!-- 穿搭详情弹窗 -->
+    <q-dialog v-model="showOutfitDialog">
+      <q-card style="width:90%;max-width:400px">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">装扮详情</div>
+          <q-space></q-space>
+          <q-btn icon="close" flat round dense @click="showOutfitDialog = false"></q-btn>
+        </q-card-section>
+        <q-card-section v-if="selectedOutfit">
+          <div class="outfit-detail-icon">
+            <img v-if="selectedOutfit.icon && !selectedOutfit.iconFail" :src="selectedOutfit.icon" @error="selectedOutfit.iconFail = true" />
+            <q-icon v-else name="image" size="48px" color="grey-6"></q-icon>
+          </div>
+          <div class="outfit-detail-row">
+            <span class="outfit-detail-label">部位</span>
+            <span class="outfit-detail-value">{{ selectedOutfit.cn }}</span>
+          </div>
+          <div class="outfit-detail-row">
+            <span class="outfit-detail-label">中文名</span>
+            <span class="outfit-detail-value">{{ selectedOutfit.nameCn || selectedOutfit.name || '未知' }}</span>
+          </div>
+          <div class="outfit-detail-row">
+            <span class="outfit-detail-label">英文名</span>
+            <span class="outfit-detail-value text-caption">{{ selectedOutfit.nameEn || '—' }}</span>
+          </div>
+          <div class="outfit-detail-row">
+            <span class="outfit-detail-label">图标ID</span>
+            <span class="outfit-detail-value text-caption">{{ selectedOutfit.id || '—' }}</span>
+          </div>
+          <div class="outfit-detail-row" v-if="selectedOutfit.dyes && selectedOutfit.dyes.length">
+            <span class="outfit-detail-label">染色</span>
+            <span class="outfit-detail-value">
+              <span v-for="d in selectedOutfit.dyes" :key="d.rgb" style="display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:d.bg;vertical-align:middle;"></span>
+            </span>
+          </div>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <!-- 扫描进度提示 -->
+    <q-dialog :model-value="scanProgress !== ''" seamless position="bottom">
+      <q-card style="width:90%;max-width:400px">
+        <q-card-section class="row items-center">
+          <q-spinner color="primary" size="24px" class="q-mr-sm"></q-spinner>
+          <span class="text-body2">{{ scanProgress }}</span>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <!-- 复制成功提示 -->
+    <q-dialog :model-value="showCopyToast" seamless position="top">
+      <q-banner class="bg-positive text-white" style="border-radius:8px">
+        <q-icon name="check_circle" left></q-icon>
+        已复制到剪贴板
+      </q-banner>
+    </q-dialog>
+  </div>
+
+  <!-- Quasar UMD JS -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.14/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quasar@2.17.7/dist/quasar.umd.prod.js"></script>
+  <script src="jsQR.js"></script>
+  <script src="items.js?v=2"></script>
+  <script src="dyes.js?v=2"></script>
+  <script src="names_cn.js?v=2"></script>
+  <script src="_shared/tracking.js"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>

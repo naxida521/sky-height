@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LocalStorage 查看器</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #f7f8fa;
+      --card: #fff;
+      --ink: #323233;
+      --muted: #969799;
+      --accent: #5b8def;
+      --accent2: #07c160;
+      --danger: #ee0a24;
+      --border: #ebedf0;
+      --code-bg: #1e1e2e;
+      --code-ink: #cdd6f4;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .header {
+      background: #fff;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header h1 { font-size: 17px; font-weight: 700; }
+    .header .actions { display: flex; gap: 8px; }
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.7; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--accent2); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--bg); color: var(--ink); }
+
+    .container { padding: 12px 16px 80px; }
+
+    .stats-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .stat-num { font-size: 22px; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--muted); }
+
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; }
+
+    .item-card {
+      background: #fff;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+    .item-key {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-all;
+      flex: 1;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    }
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .item-size {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .item-toggle {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+      transition: transform 0.2s;
+    }
+    .item-card.expanded .item-toggle { transform: rotate(90deg); }
+
+    .item-body {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .item-card.expanded .item-body { display: block; }
+
+    .value-box {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .item-actions .btn { flex: 1; text-align: center; }
+
+    .search-bar {
+      margin-bottom: 12px;
+    }
+    .search-bar input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+    .search-bar input:focus { border-color: var(--accent); }
+
+    .json-viewer { font-size: 12px; }
+    .json-key { color: #89b4fa; }
+    .json-string { color: #a6e3a1; }
+    .json-number { color: #fab387; }
+    .json-boolean { color: #cba6f7; }
+    .json-null { color: #6c7086; }
+    .json-bracket { color: #f9e2af; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+
+    .edit-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .edit-overlay.show { display: flex; }
+    .edit-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 16px 16px 0 0;
+      padding: 20px 16px 32px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .edit-sheet h3 { font-size: 16px; margin-bottom: 12px; text-align: center; }
+    .edit-sheet label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .edit-sheet input, .edit-sheet textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      margin-bottom: 12px;
+      outline: none;
+      background: var(--bg);
+    }
+    .edit-sheet textarea { min-height: 120px; resize: vertical; }
+    .edit-sheet input:focus, .edit-sheet textarea:focus { border-color: var(--accent); background: #fff; }
+    .edit-actions { display: flex; gap: 8px; }
+    .edit-actions .btn { flex: 1; padding: 10px; font-size: 14px; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding: 8px 16px;
+      gap: 8px;
+      z-index: 100;
+    }
+    .bottom-nav .btn { flex: 1; padding: 10px; font-size: 13px; }
+
+    .copy-btn {
+      background: var(--bg);
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .copy-btn:active { background: var(--border); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>LocalStorage 查看器</h1>
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="refresh()">刷新</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="搜索 key 或 value..." oninput="render()" />
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num" id="keyCount">0</div>
+      <div class="stat-label">键值对</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="totalSize">0</div>
+      <div class="stat-label">总大小 (KB)</div>
+    </div>
+  </div>
+
+  <div id="itemList"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="btn btn-primary" onclick="openAdd()">+ 新增</button>
+  <button class="btn btn-success" onclick="exportData()">导出</button>
+  <button class="btn btn-danger" onclick="clearAll()">清空</button>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="edit-overlay" id="editOverlay" onclick="if(event.target===this)closeEdit()">
+  <div class="edit-sheet">
+    <h3 id="editTitle">新增键值对</h3>
+    <label>键 (Key)</label>
+    <input type="text" id="editKey" placeholder="如 sky_height_last_result" />
+    <label>值 (Value)</label>
+    <textarea id="editValue" placeholder='如 {"scale":0.12,"height":1}'></textarea>
+    <div class="edit-actions">
+      <button class="btn btn-ghost" onclick="closeEdit()">取消</button>
+      <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let editMode = 'add'; // 'add' or 'edit'
+let editOriginalKey = '';
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function tryFormatJSON(str) {
+  try {
+    const parsed = JSON.parse(str);
+    return syntaxHighlight(JSON.stringify(parsed, null, 2));
+  } catch (e) {
+    return escapeHtml(str);
+  }
+}
+
+function syntaxHighlight(json) {
+  json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*([eE][+\-]?\d+)?)|(\{|\}|\[|\])/g, function(match) {
+    let cls = 'json-number';
+    if (/^"/.test(match)) {
+      if (/:$/.test(match)) cls = 'json-key';
+      else cls = 'json-string';
+    } else if (/true|false/.test(match)) cls = 'json-boolean';
+    else if (/null/.test(match)) cls = 'json-null';
+    else if (/[\{\}\[\]]/.test(match)) cls = 'json-bracket';
+    return '<span class="' + cls + '">' + match + '</span>';
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function render() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const list = document.getElementById('itemList');
+  const keys = Object.keys(localStorage).sort();
+
+  // 统计
+  let totalBytes = 0;
+  keys.forEach(k => {
+    totalBytes += (k.length + localStorage.getItem(k).length) * 2; // UTF-16
+  });
+  document.getElementById('keyCount').textContent = keys.length;
+  document.getElementById('totalSize').textContent = (totalBytes / 1024).toFixed(1);
+
+  if (keys.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">localStorage 为空</div></div>';
+    return;
+  }
+
+  const filtered = keys.filter(k => {
+    if (!search) return true;
+    const v = localStorage.getItem(k) || '';
+    return k.toLowerCase().includes(search) || v.toLowerCase().includes(search);
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">没有匹配的结果</div></div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(k => {
+    const v = localStorage.getItem(k) || '';
+    const size = (k.length + v.length) * 2;
+    const formatted = tryFormatJSON(v);
+    return `
+      <div class="item-card" id="card-${encodeURIComponent(k)}">
+        <div class="item-header" onclick="toggleItem('${encodeURIComponent(k)}')">
+          <div class="item-key">${escapeHtml(k)}</div>
+          <div class="item-meta">
+            <span class="item-size">${formatSize(size)}</span>
+            <span class="item-toggle">▶</span>
+          </div>
+        </div>
+        <div class="item-body">
+          <div class="value-box json-viewer" id="value-${encodeURIComponent(k)}">${formatted}</div>
+          <div class="item-actions">
+            <button class="btn btn-ghost" onclick="copyValue('${encodeURIComponent(k)}')">复制值</button>
+            <button class="btn btn-primary" onclick="openEdit('${encodeURIComponent(k)}')">编辑</button>
+            <button class="btn btn-danger" onclick="deleteItem('${encodeURIComponent(k)}')">删除</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleItem(encodedKey) {
+  const card = document.getElementById('card-' + encodedKey);
+  card.classList.toggle('expanded');
+}
+
+function copyValue(encodedKey) {
+  const k = decodeURIComponent(encodedKey);
+  const v = localStorage.getItem(k);
+  navigator.clipboard.writeText(v).then(() => {
+    showToast('已复制到剪贴板');
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = v;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('已复制到剪贴板');
+  });
+}
+
+function openAdd() {
+  editMode = 'add';
+  editOriginalKey = '';
+  document.getElementById('editTitle').textContent = '新增键值对';
+  document.getElementById('editKey').value = '';
+  document.getElementById('editKey').disabled = false;
+  document.getElementById('editValue').value = '';
+  document.getElementById('editOverlay').classList.add('show');
+}
+
+function openEdit(encodedKey) {
+  const k = decodeURIComponent(encodedKey);
+  editMode = 'edit';
+  editOriginalKey = k;
+  document.getElementById('editTitle').textContent = '编辑键值对';
+  document.getElementById('editKey').value = k;
+  document.getElementById('editKey').disabled = true;
+  document.getElementById('editValue').value = localStorage.getItem(k) || '';
+  document.getElementById('editOverlay').classList.add('show');
+}
+
+function closeEdit() {
+  document.getElementById('editOverlay').classList.remove('show');
+}
+
+function saveEdit() {
+  const key = document.getElementById('editKey').value.trim();
+  const value = document.getElementById('editValue').value;
+  if (!key) { showToast('键不能为空'); return; }
+  localStorage.setItem(key, value);
+  closeEdit();
+  render();
+  showToast('保存成功');
+}
+
+function deleteItem(encodedKey) {
+  const k = decodeURIComponent(encodedKey);
+  if (confirm('确定删除 "' + k + '" 吗？')) {
+    localStorage.removeItem(k);
+    render();
+    showToast('已删除');
+  }
+}
+
+function clearAll() {
+  if (confirm('确定清空所有 localStorage 数据吗？此操作不可撤销！')) {
+    localStorage.clear();
+    render();
+    showToast('已清空');
+  }
+}
+
+function exportData() {
+  const data = {};
+  Object.keys(localStorage).forEach(k => { data[k] = localStorage.getItem(k); });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'localStorage_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('已导出');
+}
+
+function refresh() {
+  render();
+  showToast('已刷新');
+}
+
+// 初始渲染
+render();
+</script>
+
+</body>
+</html>
